@@ -13,12 +13,17 @@
 // covers all of them without new entities. A booked-but-not-yet-happened
 // plan is 'plan'.
 import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
 import { Readable } from 'node:stream';
-import type { SqliteFacade } from '../db-core';
+import { z } from 'zod';
+import { NAMESPACE_HOUSEHOLD_ID, type SqliteFacade } from '../db-core';
 import { type AuthEnv } from '../auth';
 import { EncryptedBlobStore } from '../blob-store';
 import { resolveTrackableMember } from '../member-scope';
 import { extractAttachmentText, sniffContentType, type OcrResult, type OcrStatus } from '../ocr';
+import {
+	DEFAULT_OCR_LANGUAGE, OCR_LANGUAGE_CODES, isSupportedOcrLanguage,
+} from '../ocr-languages';
 
 const attachmentRoutes = new Hono<AuthEnv>();
 
@@ -69,6 +74,9 @@ export function shapeAttachment(r: any) {
 		size: Number(r.size),
 		ocrStatus: (r.ocr_status ?? null) as 'done' | 'empty' | 'unavailable' | 'failed' | null,
 		ocrText: r.ocr_text ?? null,
+		// The language the text was read in (issue #99). Null on a legacy row
+		// and on an upload that never ran OCR; read as English.
+		ocrLanguage: r.ocr_language ?? null,
 		createdAt: r.created_at,
 		createdBy: r.created_by ?? null,
 		url: `/api/v1/attachments/${Number(r.id)}/file`,
@@ -79,6 +87,21 @@ let store: EncryptedBlobStore | null = null;
 function blobStore(): EncryptedBlobStore {
 	if (!store) store = EncryptedBlobStore.fromEnv();
 	return store;
+}
+
+/**
+ * The family's default OCR language, or English when unset.
+ *
+ * Read from the family DB this request already authenticated against — never a
+ * value from the body — so the default is the family's own preference and
+ * cannot be steered across families.
+ */
+async function familyOcrLanguage(db: SqliteFacade): Promise<string> {
+	const row = (await db.execute({
+		sql: 'SELECT ocr_language FROM family_settings WHERE family_id = ? LIMIT 1',
+		args: [NAMESPACE_HOUSEHOLD_ID],
+	})).rows[0] as { ocr_language?: string | null } | undefined;
+	return isSupportedOcrLanguage(row?.ocr_language) ? String(row?.ocr_language) : DEFAULT_OCR_LANGUAGE;
 }
 
 /**
@@ -135,6 +158,15 @@ attachmentRoutes.post('/', async (c) => {
 	const ref = await resolveRef(db, refType, refId);
 	if (!ref) return c.json({ error: 'Record not found' }, 404);
 
+	// The chosen language, validated at the boundary: an unknown code is a 400
+	// rather than a silent English fallback, so a caller notices its typo.
+	// Absent means "use the family's default".
+	const rawLanguage = form.get('ocrLanguage');
+	if (rawLanguage !== null && rawLanguage !== undefined && rawLanguage !== '' && !isSupportedOcrLanguage(String(rawLanguage))) {
+		return c.json({ error: `ocrLanguage must be one of ${OCR_LANGUAGE_CODES.join('|')}` }, 400);
+	}
+	const language = isSupportedOcrLanguage(rawLanguage) ? String(rawLanguage) : await familyOcrLanguage(db);
+
 	try {
 		const bytes = Buffer.from(await file.arrayBuffer());
 		// Sniff the real type: a mobile capture often arrives as
@@ -160,10 +192,11 @@ attachmentRoutes.post('/', async (c) => {
 					buffer: bytes,
 					contentType,
 					filename: file.name || null,
+					language,
 				});
 		const ins = await db.execute({
-			sql: `INSERT INTO attachments (subject_id, ref_type, ref_id, blob_id, storage_key, filename, content_type, size, ocr_text, ocr_status, created_at, created_by)
-			      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			sql: `INSERT INTO attachments (subject_id, ref_type, ref_id, blob_id, storage_key, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by)
+			      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			args: [
 				ref.subjectId,
 				refType,
@@ -175,6 +208,7 @@ attachmentRoutes.post('/', async (c) => {
 				put.size,
 				ocr.text,
 				ocr.status,
+				language,
 				new Date().toISOString(),
 				userId,
 			],
@@ -191,6 +225,7 @@ attachmentRoutes.post('/', async (c) => {
 					sha256: put.sha256,
 					ocrStatus: ocr.status,
 					ocrText: ocr.text,
+					ocrLanguage: language,
 					note: note ? String(note) : null,
 					url: `/api/v1/attachments/${Number(ins.lastInsertRowid)}/file`,
 				},
@@ -218,7 +253,7 @@ attachmentRoutes.get('/', async (c) => {
 		if (!scope) return c.json({ error: 'Member not found or access denied' }, 404);
 
 		const rows = (await db.execute({
-			sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+			sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 			      FROM attachments WHERE subject_id = ? ORDER BY created_at DESC LIMIT ?`,
 			args: [scope.subjectId, LIST_LIMIT],
 		})).rows;
@@ -231,7 +266,7 @@ attachmentRoutes.get('/', async (c) => {
 	if (!REF_TABLES[refType] || !refId) return c.json({ error: 'refType and refId are required' }, 400);
 
 	const rows = (await db.execute({
-		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 		      FROM attachments WHERE ref_type = ? AND ref_id = ? ORDER BY created_at DESC`,
 		args: [refType, refId],
 	})).rows;
@@ -265,6 +300,104 @@ attachmentRoutes.get('/:id{[0-9]+}/file', async (c) => {
 		c.get('log').error('attachment read failed', { err });
 		return c.json({ error: 'Could not read that file' }, 500);
 	}
+});
+
+/** Read a whole Node stream into a Buffer (a stored blob is bounded already). */
+async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
+	const chunks: Buffer[] = [];
+	for await (const chunk of stream) {
+		chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+	}
+	return Buffer.concat(chunks);
+}
+
+// POST /:id/ocr — re-run text extraction on the bytes already stored (issue #99)
+//
+// A scan that came back unsearchable, or one written in a language the first
+// pass did not know, can be retried here without re-uploading: the row and the
+// bytes are already in this family's namespace. The body may name a language
+// from the image's allowlist; absent, the family default applies.
+//
+// Two rules make this safe to call twice or on a good file:
+//   - Idempotent: it rewrites ocr_text/ocr_status/ocr_language in place, so a
+//     second run with the same language reaches the same rows.
+//   - Non-destructive: a file that already has good text is never left worse.
+//     If the retry does not come back 'done', the previous text and status are
+//     kept and the attempt is reported, rather than overwriting with null.
+//
+// Extraction never fails the request — a missing binary or a bad page is an
+// honest status, not a 5xx (the #69 contract).
+const retryOcrSchema = z.object({
+	language: z.enum(OCR_LANGUAGE_CODES).optional(),
+});
+
+attachmentRoutes.post('/:id{[0-9]+}/ocr', zValidator('json', retryOcrSchema), async (c) => {
+	const db = c.get('db');
+	const familyId = c.get('familyId');
+	const id = Number(c.req.param('id'));
+
+	// The row has to be this family's: the DB file is the tenancy boundary, so
+	// another family's attachment is simply not found here.
+	const row = (await db.execute({
+		sql: 'SELECT blob_id, storage_key, filename, content_type, created_at, ocr_text, ocr_status, ocr_language FROM attachments WHERE id = ? LIMIT 1',
+		args: [id],
+	})).rows[0] as any;
+	if (!row) return c.json({ error: 'Attachment not found' }, 404);
+
+	const body = c.req.valid('json');
+	const language = body.language ?? (await familyOcrLanguage(db));
+
+	let bytes: Buffer;
+	try {
+		// The bytes come from this family's blob store, keyed by the familyId the
+		// request authenticated with — the same path GET /:id/file uses.
+		const stream = await blobStore().open(familyId, String(row.blob_id), new Date(String(row.created_at)));
+		bytes = await streamToBuffer(stream);
+	} catch (err) {
+		c.get('log').error('attachment re-ocr read failed', { err });
+		return c.json({ error: 'Could not read that file' }, 500);
+	}
+
+	const previousStatus = (row.ocr_status ?? null) as OcrStatus | null;
+	const previousText = (row.ocr_text ?? null) as string | null;
+	const previousLanguage = (row.ocr_language ?? null) as string | null;
+	const previousGood = previousStatus === 'done' && !!previousText;
+
+	const result = await extractAttachmentText({
+		buffer: bytes,
+		contentType: String(row.content_type),
+		filename: row.filename ?? null,
+		language,
+	});
+
+	// A retry that did not succeed must not throw away text that was already
+	// good; keep it and report what the attempt actually did. The language is
+	// kept with the text: it describes how the stored text was produced, so
+	// labelling an English read as French would be a lie.
+	const preserved = previousGood && result.status !== 'done';
+	const nextStatus = preserved ? previousStatus : result.status;
+	const nextText = preserved ? previousText : result.text;
+	const nextLanguage = preserved ? previousLanguage : language;
+
+	await db.execute({
+		sql: 'UPDATE attachments SET ocr_text = ?, ocr_status = ?, ocr_language = ? WHERE id = ?',
+		args: [nextText, nextStatus, nextLanguage, id],
+	});
+
+	const updated = (await db.execute({
+		sql: 'SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by FROM attachments WHERE id = ? LIMIT 1',
+		args: [id],
+	})).rows[0];
+
+	return c.json({
+		attachment: shapeAttachment(updated),
+		/** What this attempt did, separate from the row's resulting state. */
+		ocr: {
+			status: result.status,
+			language,
+			preservedPreviousText: preserved,
+		},
+	});
 });
 
 // DELETE /:id — remove the row and its bytes

@@ -98,7 +98,7 @@ export const familiesAPI = {
     });
   },
   getSettings: (familyId: string) => api.get(`/families/${familyId}/settings`),
-  updateSettings: (familyId: string, data: { categories?: string[]; categoryOptions?: Record<string, Record<string, string[]>>; stageCategories?: Record<string, string[]> | null; digestFrequency?: string; shareAnonymizedDaily?: boolean; appointmentNotifications?: boolean; feedGroupingMinutes?: number; breastTimerAutoStopMinutes?: number; breastFeedDefaultOz?: number | null; breastFeedDefaultBasis?: 'feed' | 'side' | null; breastFeedDefaultOzLeft?: number | null; breastFeedDefaultOzRight?: number | null; timezone?: string | null; digestSendHour?: number | null; appointmentSendHour?: number | null }) =>
+  updateSettings: (familyId: string, data: { categories?: string[]; categoryOptions?: Record<string, Record<string, string[]>>; stageCategories?: Record<string, string[]> | null; digestFrequency?: string; shareAnonymizedDaily?: boolean; appointmentNotifications?: boolean; feedGroupingMinutes?: number; breastTimerAutoStopMinutes?: number; breastFeedDefaultOz?: number | null; breastFeedDefaultBasis?: 'feed' | 'side' | null; breastFeedDefaultOzLeft?: number | null; breastFeedDefaultOzRight?: number | null; ocrLanguage?: string; timezone?: string | null; digestSendHour?: number | null; appointmentSendHour?: number | null }) =>
     api.put(`/families/${familyId}/settings`, data),
   getAnonymizedPreview: (familyId: string) => api.get(`/families/${familyId}/settings/anonymized-preview`),
 };

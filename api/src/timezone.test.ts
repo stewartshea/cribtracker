@@ -11,7 +11,7 @@ import app from './server';
 import { DEFAULT_TIMEZONE, effectiveTimezone, isValidTimezone } from './timezone';
 import { renderUpcomingAppointmentsEmail } from './mail-templates';
 
-const ALLOWED_FIELDS = 'categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, timezone, digest_send_hour, appointment_send_hour';
+const ALLOWED_FIELDS = 'categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language, timezone, digest_send_hour, appointment_send_hour';
 
 async function call(method: string, token: string, path: string, body?: unknown) {
 	const res = await app.fetch(

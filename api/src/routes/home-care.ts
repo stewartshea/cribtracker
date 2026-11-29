@@ -34,6 +34,7 @@ import { DEFAULT_TIMEZONE, effectiveTimezone } from '../timezone';
 import { NAMESPACE_HOUSEHOLD_ID } from '../db-core';
 import { EncryptedBlobStore } from '../blob-store';
 import { extractAttachmentText, parseReceiptHints, sniffContentType, type OcrResult } from '../ocr';
+import { DEFAULT_OCR_LANGUAGE, OCR_LANGUAGE_CODES, isSupportedOcrLanguage } from '../ocr-languages';
 import { shapeAttachment } from './attachments';
 
 const careRoutes = new Hono<AuthEnv>();
@@ -110,6 +111,33 @@ async function todayForAsset(db: any, asset: Pick<AssetRow, 'home_id'> | null): 
 		stored = (res.rows[0] as any)?.timezone ?? null;
 	}
 	return todayIn(effectiveTimezone(stored) || DEFAULT_TIMEZONE);
+}
+
+/**
+ * The family's default OCR language, or English when unset (issue #99). Read
+ * from the family DB this request already authenticated against — never a
+ * value from the body.
+ */
+async function familyOcrLanguage(db: any): Promise<string> {
+	const row = (await db.execute({
+		sql: 'SELECT ocr_language FROM family_settings WHERE family_id = ? LIMIT 1',
+		args: [NAMESPACE_HOUSEHOLD_ID],
+	})).rows[0] as { ocr_language?: string | null } | undefined;
+	return isSupportedOcrLanguage(row?.ocr_language) ? String(row?.ocr_language) : DEFAULT_OCR_LANGUAGE;
+}
+
+/**
+ * The language a receipt upload asked for: the validated form value, else the
+ * family default. Returns an error string when the field is present but not in
+ * the allowlist, so the caller can answer 400 rather than silently fall back.
+ */
+function receiptOcrLanguage(form: FormData, fallback: string): { language: string } | { error: string } {
+	const raw = form.get('ocrLanguage');
+	if (raw === null || raw === undefined || raw === '') return { language: fallback };
+	if (!isSupportedOcrLanguage(String(raw))) {
+		return { error: `ocrLanguage must be one of ${OCR_LANGUAGE_CODES.join('|')}` };
+	}
+	return { language: String(raw) };
 }
 
 // ---------------------------------------------------------------------------
@@ -276,7 +304,7 @@ async function loadEntries(db: any, assetId: number): Promise<MaintenanceEntry[]
 		byEntry.set(Number(row.entry_id), list);
 	}
 	const attachments = (await db.execute({
-		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 		      FROM attachments
 		      WHERE ref_type = 'maintenance' AND ref_id IN (${placeholders})
 		      ORDER BY created_at DESC`,
@@ -302,7 +330,7 @@ async function loadEntries(db: any, assetId: number): Promise<MaintenanceEntry[]
  */
 async function loadAttachments(db: any, assetId: number) {
 	const rows = (await db.execute({
-		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 		      FROM attachments
 		      WHERE (ref_type = 'asset' AND ref_id = ?)
 		         OR (ref_type = 'maintenance' AND ref_id IN (SELECT id FROM maintenance_entries WHERE asset_id = ?))
@@ -750,7 +778,7 @@ async function entryFor(db: any, id: number, householdId: number): Promise<Maint
 		args: [id],
 	})).rows as any[];
 	const attachments = (await db.execute({
-		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 		      FROM attachments WHERE ref_type = 'maintenance' AND ref_id = ?
 		      ORDER BY created_at DESC`,
 		args: [id],
@@ -893,12 +921,18 @@ careRoutes.post('/:id{[0-9]+}/maintenance/ocr-preview', async (c) => {
 	if (files.length === 0) return c.json({ error: 'Attach at least one receipt file' }, 400);
 	if (files.length > MAX_RECEIPT_FILES) return c.json({ error: 'Too many files (max 20)' }, 400);
 
+	// A receipt can name a language; absent, the family default applies.
+	const languageResult = receiptOcrLanguage(form, await familyOcrLanguage(ctx.db));
+	if ('error' in languageResult) return c.json({ error: languageResult.error }, 400);
+	const language = languageResult.language;
+
 	const pages: Array<{
 		filename: string | null;
 		contentType: string;
 		size: number;
 		ocrStatus: OcrResult['status'];
 		ocrText: string | null;
+		ocrLanguage: string;
 	}> = [];
 	for (const file of files) {
 		if (file.size > MAX_RECEIPT_BYTES) {
@@ -908,13 +942,14 @@ careRoutes.post('/:id{[0-9]+}/maintenance/ocr-preview', async (c) => {
 		// Sniff the real type so a mobile capture claiming
 		// `application/octet-stream` still OCRs and stores correctly.
 		const contentType = sniffContentType(bytes, file.type, file.name);
-		const ocr = await extractAttachmentText({ buffer: bytes, contentType, filename: file.name || null });
+		const ocr = await extractAttachmentText({ buffer: bytes, contentType, filename: file.name || null, language });
 		pages.push({
 			filename: file.name || null,
 			contentType,
 			size: file.size,
 			ocrStatus: ocr.status,
 			ocrText: ocr.text,
+			ocrLanguage: language,
 		});
 	}
 
@@ -950,6 +985,11 @@ careRoutes.post('/:id{[0-9]+}/maintenance/from-receipt', async (c) => {
 	if (files.length === 0) return c.json({ error: 'Attach at least one receipt file' }, 400);
 	if (files.length > MAX_RECEIPT_FILES) return c.json({ error: 'Too many files (max 20)' }, 400);
 
+	// A receipt can name a language; absent, the family default applies.
+	const languageResult = receiptOcrLanguage(form, await familyOcrLanguage(ctx.db));
+	if ('error' in languageResult) return c.json({ error: languageResult.error }, 400);
+	const language = languageResult.language;
+
 	const buffers: Buffer[] = [];
 	const contentTypes: string[] = [];
 	const ocrResults: OcrResult[] = [];
@@ -965,6 +1005,7 @@ careRoutes.post('/:id{[0-9]+}/maintenance/from-receipt', async (c) => {
 			buffer: bytes,
 			contentType,
 			filename: file.name || null,
+			language,
 		}));
 	}
 
@@ -1035,11 +1076,11 @@ careRoutes.post('/:id{[0-9]+}/maintenance/from-receipt', async (c) => {
 			const put = await blobStore().put(c.get('familyId'), Readable.from(bytes), { maxBytes: MAX_RECEIPT_BYTES });
 			await ctx.db.execute({
 				sql: `INSERT INTO attachments
-				      (subject_id, ref_type, ref_id, blob_id, storage_key, filename, content_type, size, ocr_text, ocr_status, created_at, created_by)
-				      VALUES (NULL, 'maintenance', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				      (subject_id, ref_type, ref_id, blob_id, storage_key, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by)
+				      VALUES (NULL, 'maintenance', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				args: [
 					entryId, put.blobId, put.storageKey, file.name || null,
-					contentTypes[i] || 'application/octet-stream', put.size, ocr.text, ocr.status,
+					contentTypes[i] || 'application/octet-stream', put.size, ocr.text, ocr.status, language,
 					new Date().toISOString(), c.get('userId'),
 				],
 			});
@@ -1267,7 +1308,7 @@ careRoutes.get('/search', async (c) => {
 	})).rows as unknown as MaintenanceEntryRow[];
 
 	const attachmentRows = (await ctx.db.execute({
-		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, created_at, created_by
+		sql: `SELECT id, subject_id, ref_type, ref_id, filename, content_type, size, ocr_text, ocr_status, ocr_language, created_at, created_by
 		      FROM attachments
 		      WHERE (ref_type = 'asset' AND ref_id IN (${placeholders}))
 		         OR (ref_type = 'maintenance' AND ref_id IN (SELECT id FROM maintenance_entries WHERE asset_id IN (${placeholders})))

@@ -1590,6 +1590,33 @@ ALTER TABLE inventory_adjustments ADD COLUMN source TEXT DEFAULT 'manual';
       add('breast_feed_default_oz_right', 'REAL');
     },
   },
+  {
+    version: 53,
+    name: 'attachment-ocr-language',
+    // Issue #99: re-run OCR with a chosen language, and remember which language
+    // a file's text was read in.
+    //
+    // `attachments.ocr_language` is the language that produced the stored
+    // `ocr_text`. Nullable: rows written before this release never recorded one
+    // and are read as English, and a retry is what fills it in. A nullable
+    // value (rather than a NOT NULL default) also keeps the column honest for a
+    // file that has never been through OCR at all.
+    //
+    // `family_settings.ocr_language` is the family-wide default a new upload
+    // uses; null means English. Both columns are guarded like migrations 51/52:
+    // a database that already carries a column at an earlier user_version must
+    // not throw and block the family from opening.
+    run: (raw) => {
+      const attCols = raw.pragma('table_info(attachments)') as Array<{ name: string }>;
+      if (attCols.length && !attCols.some((c) => c.name === 'ocr_language')) {
+        raw.exec('ALTER TABLE attachments ADD COLUMN ocr_language TEXT');
+      }
+      const settingCols = raw.pragma('table_info(family_settings)') as Array<{ name: string }>;
+      if (settingCols.length && !settingCols.some((c) => c.name === 'ocr_language')) {
+        raw.exec('ALTER TABLE family_settings ADD COLUMN ocr_language TEXT');
+      }
+    },
+  },
 ];
 
 /**
