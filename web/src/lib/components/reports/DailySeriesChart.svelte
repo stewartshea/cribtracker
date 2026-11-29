@@ -46,6 +46,11 @@
 		// Estimated breast milk (issue #100). Dashed so it never reads as a
 		// measurement next to the measured series.
 		{ key: 'estimatedBreastOz', label: 'Est. breast milk', unit: 'oz', color: '--c-primary', axis: 'y' as const, dash: [6, 3] },
+		// The combined "how much is the baby eating" curve (bottle + formula +
+		// estimated breast). Drawn last on the volume axis, heavier and in the
+		// neutral ink so a summary line sits on top of the measured ones without
+		// being mistaken for one — dashed, and labelled "(est.)".
+		{ key: 'estTotalIntakeOz', label: 'Total intake (est.)', unit: 'oz', color: '--c-ink', axis: 'y' as const, dash: [10, 4] },
 		{ key: 'used', label: 'Inventory used', unit: 'units', color: '--c-danger-text', axis: 'y1' as const, dash: [5, 4] },
 	];
 
@@ -68,8 +73,9 @@
 		borderColor: themeColor(s.color, '#666'),
 		backgroundColor: themeColor(s.color, '#666'),
 		yAxisID: s.axis,
-		borderWidth: 2,
-		pointRadius: pointSize(),
+		// The combined intake line is drawn heavier so it reads as the summary.
+		borderWidth: s.key === 'estTotalIntakeOz' ? 3 : 2,
+		pointRadius: s.key === 'estTotalIntakeOz' ? pointSize() + 0.5 : pointSize(),
 		pointHoverRadius: 5,
 		tension: 0.25,
 		borderDash: s.dash,

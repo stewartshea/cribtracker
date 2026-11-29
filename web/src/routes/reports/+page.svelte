@@ -30,7 +30,7 @@
 	let selectedDate: string | null = null;
 
 	// Toggles for the overlay. Kept on the page so the chart stays a dumb view.
-	let enabled: Record<string, boolean> = { pumpedOz: true, formulaOz: true, bottleOz: false, estimatedBreastOz: false, used: true };
+	let enabled: Record<string, boolean> = { pumpedOz: true, formulaOz: true, bottleOz: false, estimatedBreastOz: false, estTotalIntakeOz: false, used: true };
 	// Category lines start off: a busy household should not open onto six
 	// lines it did not ask for. Turned on from the "By category" row.
 	let enabledCategories: Record<string, boolean> = {};
@@ -48,10 +48,15 @@
 		['bottleOz', 'Bottled milk'],
 		['used', 'Inventory used'],
 	];
-	// The estimated series is only offered when the family set a default, so
-	// nobody is shown a flat zero line they cannot explain.
+	// The estimated series are only offered when the family set a default, so
+	// nobody is shown a flat zero line they cannot explain. The combined total
+	// is the at-a-glance answer, so it is offered (and on) alongside them.
 	$: seriesLabels = breastDefault
-		? [...SERIES_LABELS, ['estimatedBreastOz', 'Estimated breast milk'] as [string, string]]
+		? [
+			...SERIES_LABELS,
+			['estimatedBreastOz', 'Estimated breast milk'] as [string, string],
+			['estTotalIntakeOz', 'Total intake (est.)'] as [string, string],
+		]
 		: SERIES_LABELS;
 
 	/** "est. @ 3.5 oz/feed" or "est. @ L 4 / R 3.5 oz" — never reads as measured. */
@@ -128,7 +133,7 @@
 							ozRight: s.breastFeedDefaultOzRight ?? null,
 						}
 						: null;
-					if (breastDefault) enabled = { ...enabled, estimatedBreastOz: true };
+					if (breastDefault) enabled = { ...enabled, estimatedBreastOz: true, estTotalIntakeOz: true };
 				} catch {
 					breastDefault = null;
 				}
@@ -274,6 +279,19 @@
 			</label>
 		</div>
 
+		{#if totals && breastDefault}
+			<div class="bg-surface rounded-xl border border-dashed border-line px-4 py-3.5 mb-4" data-testid="intake-headline">
+				<p class="text-xs font-semibold uppercase tracking-wider text-ink-soft">Estimated intake</p>
+				<p class="text-3xl font-display font-semibold text-ink leading-tight mt-1">
+					≈ {(estTotalIntakeOz / windowDays).toFixed(1)} oz / day
+				</p>
+				<p class="text-sm text-ink-soft mt-1">
+					Includes an <strong class="font-semibold text-ink">estimate</strong> for breast feeds{#if breastEstimateNote} ({breastEstimateNote}){/if}.
+					Measured intake alone is <span class="text-ink font-medium">{(totals.bottleFedOz / windowDays).toFixed(1)} oz / day</span>.
+				</p>
+			</div>
+		{/if}
+
 		{#if totals}
 			<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
 				<div class="bg-surface rounded-lg border border-line-soft px-3 py-2.5">
@@ -367,8 +385,9 @@
 			{:else if report && report.days.some((d) => d.pumpedOz || d.formulaOz || d.bottleOz || d.used || d.estimatedBreastOz)}
 				<DailySeriesChart {report} {enabled} {enabledCategories} {enabledFormulas} onSelectDay={(date) => (selectedDate = date)} />
 				<p class="text-xs text-ink-soft mt-2 mb-1">
-					Volume is on the left axis (oz); inventory units on the right. Dashed is inventory{#if breastDefault}, and the
-					dashed &ldquo;Est. breast milk&rdquo; line is an <span class="font-medium">estimate</span> from {breastEstimateNote}{/if}.
+					Volume is on the left axis (oz); inventory units on the right. Inventory is dashed{#if breastDefault}. The dashed
+					&ldquo;Estimated breast milk&rdquo; line and the heavier &ldquo;Total intake (est.)&rdquo; line are
+					<span class="font-medium">estimates</span>; total intake adds the measured bottle and formula to {breastEstimateNote}{/if}.
 				</p>
 			{:else if report}
 				<p class="text-sm text-ink-soft py-8">Nothing recorded in this window yet.</p>
