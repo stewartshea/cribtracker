@@ -150,6 +150,94 @@ describe('buildDailyReport buckets a family clock, not the server clock', () => 
 			daily: { '2026-11-01': 6 },
 		});
 	});
+
+	// Issue #100: estimating a breast feed's volume from the family's default.
+	describe('estimated breast milk', () => {
+		it('estimates nothing without a default, and estTotalIntakeOz equals the measured bottle total', () => {
+			const report = buildDailyReport({
+				dates: ['2026-11-01'],
+				timeZone: 'UTC',
+				feedings: [
+					{ type: 'breast', duration: 900000, start_time: '2026-11-01T09:00:00.000Z' },
+					{ type: 'bottle', amount: 4, amount_unit: 'oz', start_time: '2026-11-01T10:00:00.000Z' },
+					{ type: 'pump', amount: 5, amount_unit: 'oz', start_time: '2026-11-01T11:00:00.000Z' },
+				],
+				adjustments: [],
+				items: items([]),
+			});
+			expect(report.days[0]!.estimatedBreastOz).toBe(0);
+			expect(report.days[0]!.bottleFedOz).toBe(4);
+			expect(report.days[0]!.estTotalIntakeOz).toBe(4);
+		});
+
+		it('substitutes the per-feed default for a breast feed with no amount', () => {
+			const report = buildDailyReport({
+				dates: ['2026-11-01'],
+				timeZone: 'UTC',
+				feedings: [
+					{ type: 'breast', duration: 900000, start_time: '2026-11-01T09:00:00.000Z' },
+					{ type: 'breast', duration: 900000, start_time: '2026-11-01T13:00:00.000Z' },
+					{ type: 'bottle', amount: 4, amount_unit: 'oz', start_time: '2026-11-01T10:00:00.000Z' },
+				],
+				adjustments: [],
+				items: items([]),
+				breastDefault: { basis: 'feed', oz: 3.5 },
+			});
+			// Two breast feeds at 3.5, plus the measured 4 oz bottle.
+			expect(report.days[0]!.estimatedBreastOz).toBe(7);
+			// bottleFedOz stays the measured figure.
+			expect(report.days[0]!.bottleFedOz).toBe(4);
+			expect(report.days[0]!.estTotalIntakeOz).toBe(11);
+		});
+
+		it('a logged amount on a breast feed wins: it is never estimated', () => {
+			const report = buildDailyReport({
+				dates: ['2026-11-01'],
+				timeZone: 'UTC',
+				feedings: [
+					{ type: 'breast', amount: 3, amount_unit: 'oz', start_time: '2026-11-01T09:00:00.000Z' },
+					{ type: 'breast', amount: 90, amount_unit: 'ml', start_time: '2026-11-01T13:00:00.000Z' },
+				],
+				adjustments: [],
+				items: items([]),
+				breastDefault: { basis: 'feed', oz: 3.5 },
+			});
+			expect(report.days[0]!.estimatedBreastOz).toBe(0);
+			expect(report.days[0]!.estTotalIntakeOz).toBe(0);
+		});
+
+		it('never estimates a pump, even with a default set', () => {
+			const report = buildDailyReport({
+				dates: ['2026-11-01'],
+				timeZone: 'UTC',
+				feedings: [{ type: 'pump', amount: 5, amount_unit: 'oz', start_time: '2026-11-01T09:00:00.000Z' }],
+				adjustments: [],
+				items: items([]),
+				breastDefault: { basis: 'feed', oz: 3.5 },
+			});
+			expect(report.days[0]!.estimatedBreastOz).toBe(0);
+			expect(report.days[0]!.pumpedOz).toBe(5);
+		});
+
+		it('per-breast basis reads the side the feed used', () => {
+			const report = buildDailyReport({
+				dates: ['2026-11-01', '2026-11-02'],
+				timeZone: 'UTC',
+				feedings: [
+					{ type: 'breast', side: 'left', start_time: '2026-11-01T09:00:00.000Z' },
+					{ type: 'breast', side: 'right', start_time: '2026-11-01T13:00:00.000Z' },
+					{ type: 'breast', side: 'both', start_time: '2026-11-02T09:00:00.000Z' },
+					{ type: 'breast', start_time: '2026-11-02T13:00:00.000Z' },
+				],
+				adjustments: [],
+				items: items([]),
+				breastDefault: { basis: 'side', ozLeft: 4, ozRight: 3.5 },
+			});
+			expect(report.days[0]!.estimatedBreastOz).toBe(7.5);
+			// 'both' and an unknown side each read both sides.
+			expect(report.days[1]!.estimatedBreastOz).toBe(15);
+		});
+	});
 });
 
 const DAY = 86_400_000;
@@ -228,5 +316,23 @@ describe('GET /reports/daily', () => {
 		expect(reversed.status).toBe(400);
 		const oversized = await call('GET', token, '/api/v1/reports/daily?from=2020-01-01&to=2026-01-01');
 		expect(oversized.status).toBe(400);
+	});
+
+	it('estimates a breast feed from the saved family default, keeping the measured total honest', async () => {
+		const familyId = (jwt.decode(token) as any).familyId as string;
+		// The route has to select `side` and read the family's default; this is
+		// the wiring the pure aggregator tests cannot prove.
+		const put = await call('PUT', token, `/api/v1/families/${familyId}/settings`, {
+			breastFeedDefaultBasis: 'feed', breastFeedDefaultOz: 3.5,
+		});
+		expect(put.status).toBe(200);
+
+		await call('POST', token, '/api/v1/feedings', { memberId, startTime: daysAgo(0), type: 'breast', side: 'left', duration: 600000 });
+
+		const res = await call('GET', token, '/api/v1/reports/daily?days=7');
+		expect(res.status).toBe(200);
+		const today = res.body.report.days[6];
+		expect(today.estimatedBreastOz).toBeCloseTo(3.5, 2);
+		expect(today.estTotalIntakeOz).toBeCloseTo(today.bottleFedOz + today.estimatedBreastOz, 2);
 	});
 });

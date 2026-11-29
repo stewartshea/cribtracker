@@ -4,6 +4,7 @@
 	import { applyTimezone } from '$lib/stores/timezoneStore';
 	import { detectTimeZone, listTimeZones, zonedOptions } from '$lib/logging/format';
 	import { BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES } from '$lib/logging/timers';
+	import { ML_PER_OZ } from '$lib/logging/feedStats';
 	import { familySettingsStore, anonymizedPreview, type FamilySettings } from '$lib/stores/familySettings';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { CATEGORIES } from '$lib/shared';
@@ -99,6 +100,132 @@
 			fail(err.response?.data?.error || 'Could not update the breast timer auto-stop.');
 		}
 	}
+
+	// ── Estimated breast-feed amount (issue #100) ─────────────────────────
+	//
+	// A breast feed is not weighed, so reports would otherwise show a blank for
+	// how much the baby ate. The family can say its usual amount — one number
+	// per feed, or one per breast — and reports substitute it (clearly labelled
+	// as an estimate) for feeds logged without an amount. Offered in oz or ml
+	// and stored in ounces; empty clears the estimate back to "no estimate".
+	let estMode: 'feed' | 'side' = 'feed';
+	let estUnit: 'oz' | 'ml' = 'oz';
+	let estFeed = '';
+	let estLeft = '';
+	let estRight = '';
+	let estimateLoaded = false;
+
+	/** The API's bound: a single feed's amount, not a whole day's. */
+	const ESTIMATE_MAX_OZ = 40;
+
+	/** An ounce value as the text to show in the given unit, or '' for none. */
+	function toDisplay(unit: 'oz' | 'ml', oz: number | null | undefined): string {
+		if (oz == null) return '';
+		const value = unit === 'ml' ? oz * ML_PER_OZ : oz;
+		return String(Math.round(value * 10) / 10);
+	}
+
+	/** The text in an input read back as ounces, or null for empty/invalid. */
+	function parseOz(unit: 'oz' | 'ml', raw: string): number | null {
+		const trimmed = raw.trim();
+		if (!trimmed) return null;
+		const value = Number(trimmed);
+		if (!Number.isFinite(value) || value <= 0) return null;
+		const oz = unit === 'ml' ? value / ML_PER_OZ : value;
+		return Math.round(oz * 100) / 100;
+	}
+
+	/** Move a draft between units so switching oz/ml keeps the same amount. */
+	function convertDraft(raw: string, from: 'oz' | 'ml', to: 'oz' | 'ml'): string {
+		const trimmed = raw.trim();
+		if (!trimmed) return '';
+		const value = Number(trimmed);
+		if (!Number.isFinite(value)) return '';
+		const oz = from === 'ml' ? value / ML_PER_OZ : value;
+		const out = to === 'ml' ? oz * ML_PER_OZ : oz;
+		return String(Math.round(out * 10) / 10);
+	}
+
+	function initEstimate(s: FamilySettings) {
+		estMode = s.breastFeedDefaultBasis === 'side' ? 'side' : 'feed';
+		estUnit = 'oz';
+		estFeed = s.breastFeedDefaultOz == null ? '' : String(s.breastFeedDefaultOz);
+		estLeft = s.breastFeedDefaultOzLeft == null ? '' : String(s.breastFeedDefaultOzLeft);
+		estRight = s.breastFeedDefaultOzRight == null ? '' : String(s.breastFeedDefaultOzRight);
+	}
+
+	$: if (!estimateLoaded && $familySettingsStore) {
+		initEstimate($familySettingsStore);
+		estimateLoaded = true;
+	}
+
+	function onEstUnitChange(e: Event) {
+		const next = (e.currentTarget as HTMLSelectElement).value as 'oz' | 'ml';
+		estFeed = convertDraft(estFeed, estUnit, next);
+		estLeft = convertDraft(estLeft, estUnit, next);
+		estRight = convertDraft(estRight, estUnit, next);
+		estUnit = next;
+	}
+
+	function onEstModeChange(e: Event) {
+		estMode = (e.currentTarget as HTMLSelectElement).value as 'feed' | 'side';
+		void saveEstimate();
+	}
+
+	async function saveEstimate() {
+		if (!activeFamilyId) return;
+		const payload = {
+			breastFeedDefaultBasis: estMode,
+			breastFeedDefaultOz: estMode === 'feed' ? parseOz(estUnit, estFeed) : null,
+			breastFeedDefaultOzLeft: estMode === 'side' ? parseOz(estUnit, estLeft) : null,
+			breastFeedDefaultOzRight: estMode === 'side' ? parseOz(estUnit, estRight) : null,
+		};
+		for (const value of [payload.breastFeedDefaultOz, payload.breastFeedDefaultOzLeft, payload.breastFeedDefaultOzRight]) {
+			if (value != null && value > ESTIMATE_MAX_OZ) {
+				fail(`Keep a single feed's estimate at ${ESTIMATE_MAX_OZ} oz or less.`);
+				return;
+			}
+		}
+		savingFamilySettings = true;
+		try {
+			const res = await familiesAPI.updateSettings(activeFamilyId, payload);
+			const saved = res.data.settings ?? {};
+			familySettingsStore.update((s) => s && {
+				...s,
+				breastFeedDefaultOz: saved.breastFeedDefaultOz ?? null,
+				breastFeedDefaultBasis: saved.breastFeedDefaultBasis ?? null,
+				breastFeedDefaultOzLeft: saved.breastFeedDefaultOzLeft ?? null,
+				breastFeedDefaultOzRight: saved.breastFeedDefaultOzRight ?? null,
+			});
+			const anyValue = payload.breastFeedDefaultOz != null || payload.breastFeedDefaultOzLeft != null || payload.breastFeedDefaultOzRight != null;
+			notify(anyValue ? 'Estimated breast-feed amount saved.' : 'Breast-feed estimate cleared.');
+		} catch (err: any) {
+			fail(err.response?.data?.error || 'Could not save the breast-feed estimate.');
+		} finally {
+			savingFamilySettings = false;
+		}
+	}
+
+	/** A one-line read of what reports will do. Dependencies are named by the caller. */
+	function estimateSummary(mode: 'feed' | 'side', unit: 'oz' | 'ml', feed: string, left: string, right: string): string {
+		if (mode === 'side') {
+			const parts: string[] = [];
+			const l = parseOz(unit, left);
+			const r = parseOz(unit, right);
+			if (l != null) parts.push(`${toDisplay(unit, l)} ${unit} left`);
+			if (r != null) parts.push(`${toDisplay(unit, r)} ${unit} right`);
+			return parts.length
+				? `Reports estimate ${parts.join(' + ')} per feed.`
+				: 'No estimate set — reports show measured amounts only.';
+		}
+		const f = parseOz(unit, feed);
+		return f != null
+			? `Reports estimate ${toDisplay(unit, f)} ${unit} per feed.`
+			: 'No estimate set — reports show measured amounts only.';
+	}
+	// The arguments are Svelte's dependency declaration: it tracks them
+	// syntactically, so a change to any draft (or the unit) re-runs the summary.
+	$: estimateSummaryText = estimateSummary(estMode, estUnit, estFeed, estLeft, estRight);
 
 	// ── Local send times ──────────────────────────────────────────────────
 	//
@@ -457,6 +584,95 @@
 				window, so the feed is never lost. Paused timers are left alone; you can edit or
 				delete an auto-logged feed afterwards.
 			</p>
+			<div class="border-t border-line-soft pt-4 mt-4">
+				<h4 class="font-display font-semibold text-sm mb-1">Estimated breast milk</h4>
+				<p class="text-sm text-ink-soft mb-3">
+					Breast feeds are not weighed, so reports show nothing for how much the baby ate.
+					Set the usual amount and reports estimate it — clearly labelled as an
+					<strong>estimate</strong> and shown apart from measured amounts. A feed logged with an
+					amount always wins, and pumping is never counted as intake. Leave empty for no estimate.
+				</p>
+				<div class="flex flex-wrap items-end gap-3">
+					<label for="breast-estimate-mode" class="flex flex-col text-sm font-medium text-ink-soft">
+						<span class="mb-1">Estimate</span>
+						<select
+							id="breast-estimate-mode"
+							value={estMode}
+							on:change={onEstModeChange}
+							disabled={savingFamilySettings}
+							class="px-3 py-2 border border-line rounded-md disabled:opacity-50"
+						>
+							<option value="feed">Per feed</option>
+							<option value="side">Per breast</option>
+						</select>
+					</label>
+					{#if estMode === 'feed'}
+						<label for="breast-estimate-feed" class="flex flex-col text-sm font-medium text-ink-soft">
+							<span class="mb-1">Amount</span>
+							<input
+								id="breast-estimate-feed"
+								type="number"
+								min="0"
+								step="0.1"
+								inputmode="decimal"
+								value={estFeed}
+								placeholder="—"
+								on:input={(e) => (estFeed = e.currentTarget.value)}
+								on:change={saveEstimate}
+								disabled={savingFamilySettings}
+								class="w-24 px-3 py-2 border border-line rounded-md disabled:opacity-50"
+							/>
+						</label>
+					{:else}
+						<label for="breast-estimate-left" class="flex flex-col text-sm font-medium text-ink-soft">
+							<span class="mb-1">Left</span>
+							<input
+								id="breast-estimate-left"
+								type="number"
+								min="0"
+								step="0.1"
+								inputmode="decimal"
+								value={estLeft}
+								placeholder="—"
+								on:input={(e) => (estLeft = e.currentTarget.value)}
+								on:change={saveEstimate}
+								disabled={savingFamilySettings}
+								class="w-24 px-3 py-2 border border-line rounded-md disabled:opacity-50"
+							/>
+						</label>
+						<label for="breast-estimate-right" class="flex flex-col text-sm font-medium text-ink-soft">
+							<span class="mb-1">Right</span>
+							<input
+								id="breast-estimate-right"
+								type="number"
+								min="0"
+								step="0.1"
+								inputmode="decimal"
+								value={estRight}
+								placeholder="—"
+								on:input={(e) => (estRight = e.currentTarget.value)}
+								on:change={saveEstimate}
+								disabled={savingFamilySettings}
+								class="w-24 px-3 py-2 border border-line rounded-md disabled:opacity-50"
+							/>
+						</label>
+					{/if}
+					<label for="breast-estimate-unit" class="flex flex-col text-sm font-medium text-ink-soft">
+						<span class="mb-1">Unit</span>
+						<select
+							id="breast-estimate-unit"
+							value={estUnit}
+							on:change={onEstUnitChange}
+							disabled={savingFamilySettings}
+							class="px-3 py-2 border border-line rounded-md disabled:opacity-50"
+						>
+							<option value="oz">oz</option>
+							<option value="ml">ml</option>
+						</select>
+					</label>
+				</div>
+				<p class="text-xs text-ink-soft mt-2">{estimateSummaryText}</p>
+			</div>
 		</div>
 	{/if}
 	{#if $familySettingsStore}

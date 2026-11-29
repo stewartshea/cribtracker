@@ -19,6 +19,7 @@
 //     which one is driving the number.
 
 import { amountOz } from './routes/feedings';
+import { estimateBreastOz, type BreastFeedDefault } from './feed-estimate';
 import { zonedDate } from './timezone';
 
 export interface DailyBucket {
@@ -32,6 +33,14 @@ export interface DailyBucket {
 	bottleOz: number;
 	/** Formula + bottled milk, the "fed from a bottle" total. Breast feeds are absent: they have no logged volume. */
 	bottleFedOz: number;
+	/**
+	 * Breast milk estimated from the family's default (issue #100), in ounces.
+	 * Only ever an estimate: a breast feed with a logged amount is a
+	 * measurement and is not substituted here, and a pump is never intake.
+	 */
+	estimatedBreastOz: number;
+	/** Measured bottle + formula plus the estimated breast milk: an "estimated total intake" a parent can read. */
+	estTotalIntakeOz: number;
 	/** Stock consumed in the ledger (negative rows with reason 'used'), in each item's own unit. */
 	used: number;
 	/** Signed net of manual corrections, so a recount is visible without reading as consumption. */
@@ -90,12 +99,23 @@ export function buildDailyReport(params: {
 	feedings: Array<Record<string, unknown>>;
 	adjustments: Array<Record<string, unknown>>;
 	items: Map<number, ItemMeta>;
+	/**
+	 * The family's usual breast-feed amount, or absent for "no estimate". When
+	 * absent the report is identical to before issue #100, except that the two
+	 * new fields read zero.
+	 */
+	breastDefault?: BreastFeedDefault | null;
 }): DailyReport {
-	const { dates, timeZone, feedings, adjustments, items } = params;
+	const { dates, timeZone, feedings, adjustments, items, breastDefault } = params;
 
 	const buckets = new Map<string, DailyBucket>();
 	for (const date of dates) {
-		buckets.set(date, { date, pumpedOz: 0, formulaOz: 0, bottleOz: 0, bottleFedOz: 0, used: 0, corrected: 0 });
+		buckets.set(date, {
+			date,
+			pumpedOz: 0, formulaOz: 0, bottleOz: 0, bottleFedOz: 0,
+			estimatedBreastOz: 0, estTotalIntakeOz: 0,
+			used: 0, corrected: 0,
+		});
 	}
 
 	const formulaDaily = new Map<number, Map<string, number>>();
@@ -115,7 +135,15 @@ export function buildDailyReport(params: {
 		const bucket = buckets.get(day);
 		if (!bucket) continue;
 		const oz = amountOz({ amount: f?.amount, amountUnit: f?.amount_unit });
-		if (oz === null) continue;
+		if (oz === null) {
+			// No logged volume. Only a breast feed can be estimated, and only
+			// when the family has a default; a pump/bottle/formula row without
+			// an amount contributes nothing. A breast feed with a logged amount
+			// took the branch above, so the measurement always wins.
+			const estimate = estimateBreastOz(f, breastDefault);
+			if (estimate !== null) bucket.estimatedBreastOz += estimate;
+			continue;
+		}
 		if (f?.type === 'pump') {
 			bucket.pumpedOz += oz;
 		} else if (f?.type === 'formula') {
@@ -178,6 +206,8 @@ export function buildDailyReport(params: {
 		bucket.formulaOz = round2(bucket.formulaOz);
 		bucket.bottleOz = round2(bucket.bottleOz);
 		bucket.bottleFedOz = round2(bucket.bottleFedOz);
+		bucket.estimatedBreastOz = round2(bucket.estimatedBreastOz);
+		bucket.estTotalIntakeOz = round2(bucket.bottleFedOz + bucket.estimatedBreastOz);
 		bucket.used = round2(bucket.used);
 		bucket.corrected = round2(bucket.corrected);
 	}

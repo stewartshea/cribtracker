@@ -602,6 +602,10 @@ export interface ReportDay {
 	formulaOz: number;
 	bottleOz: number;
 	bottleFedOz: number;
+	/** Breast milk estimated from the family's default (issue #100); never a measurement. */
+	estimatedBreastOz: number;
+	/** Measured bottle + formula plus the estimated breast milk. */
+	estTotalIntakeOz: number;
 	used: number;
 	corrected: number;
 }
