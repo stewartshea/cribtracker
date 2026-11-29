@@ -3,6 +3,7 @@
 	import { familiesAPI } from '$lib/api/family';
 	import { applyTimezone } from '$lib/stores/timezoneStore';
 	import { detectTimeZone, listTimeZones, zonedOptions } from '$lib/logging/format';
+	import { BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES } from '$lib/logging/timers';
 	import { familySettingsStore, anonymizedPreview, type FamilySettings } from '$lib/stores/familySettings';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { CATEGORIES } from '$lib/shared';
@@ -73,6 +74,29 @@
 			notify('Feed grouping window updated.');
 		} catch (err: any) {
 			fail(err.response?.data?.error || 'Could not update the feed grouping window.');
+		}
+	}
+
+	/**
+	 * How long a running breast timer may go before Nido stops it and logs the
+	 * feed. Kept in the same "Feeding" section as feed grouping because both are
+	 * answers about how a feed is recorded. 0 is the explicit "Off" choice.
+	 */
+	const BREAST_AUTO_STOP_OPTIONS = [15, 20, 30, 45, 60, 90, 120];
+
+	function onBreastTimerAutoStopChange(e: Event) {
+		const value = parseInt((e.currentTarget as HTMLSelectElement).value, 10);
+		if (Number.isFinite(value)) void setBreastTimerAutoStopMinutes(value);
+	}
+
+	async function setBreastTimerAutoStopMinutes(next: number) {
+		if (!activeFamilyId) return;
+		try {
+			const res = await familiesAPI.updateSettings(activeFamilyId, { breastTimerAutoStopMinutes: next });
+			familySettingsStore.update((s) => (s ? { ...s, breastTimerAutoStopMinutes: res.data.settings?.breastTimerAutoStopMinutes ?? next } : s));
+			notify(next === 0 ? 'Breast timer auto-stop turned off.' : `Breast timer will stop and log the feed after ${next} minutes.`);
+		} catch (err: any) {
+			fail(err.response?.data?.error || 'Could not update the breast timer auto-stop.');
 		}
 	}
 
@@ -416,6 +440,23 @@
 					<option value={m}>{m} minutes</option>
 				{/each}
 			</select>
+			<label for="breast-auto-stop" class="block text-sm font-medium text-ink-soft mb-1 mt-4">Stop the breast timer after</label>
+			<select
+				id="breast-auto-stop"
+				value={$familySettingsStore.breastTimerAutoStopMinutes ?? BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES}
+				on:change={onBreastTimerAutoStopChange}
+				class="w-full px-3 py-2 border border-line rounded-md"
+			>
+				<option value={0}>Off — never stop automatically</option>
+				{#each BREAST_AUTO_STOP_OPTIONS as m}
+					<option value={m}>{m} minutes</option>
+				{/each}
+			</select>
+			<p class="text-xs text-ink-soft mt-2">
+				A breast feed timer left running is stopped and logged for you once it passes this
+				window, so the feed is never lost. Paused timers are left alone; you can edit or
+				delete an auto-logged feed afterwards.
+			</p>
 		</div>
 	{/if}
 	{#if $familySettingsStore}

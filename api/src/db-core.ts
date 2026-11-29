@@ -30,6 +30,12 @@ export const NAMESPACE_HOUSEHOLD_ID = 1;
 // `feedGroupingMinutes`; this is the default the migration writes.
 export const DEFAULT_FEED_GROUPING_MINUTES = 60;
 
+// How long a breast feed timer may run before Nido stops it and logs the feed
+// on the caregiver's behalf (issue #101). Without this, a timer parked and
+// forgotten sits for hours: the feed is never recorded and the "In progress"
+// strip keeps claiming a feed is under way. 0 means "never auto-stop".
+export const DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES = 30;
+
 // Opaque, server-generated family identifier carried in the JWT, used as the
 // DB filename and path parameter. Never derived from user input.
 export const FAMILY_ID_RE = /^[A-Za-z0-9-]{10,64}$/;

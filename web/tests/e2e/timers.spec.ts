@@ -73,6 +73,16 @@ test('timer: a running feed timer survives a reload, on the same member', async 
 });
 
 test('timer: a timer running for hours is not discarded as stale', async ({ page }) => {
+	// #101 auto-stops and logs a feed timer past the family's window (default 30
+	// min) from the "In progress" strip. This test is about the #90 stale rule
+	// for an *unstopped* timer, so turn the auto-stop off first — otherwise the
+	// five-hour timer below would be logged, not left on screen.
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Family & tracking' }).click();
+	const saved = page.waitForResponse((r) => r.url().includes('/settings') && r.request().method() === 'PUT');
+	await page.selectOption('#breast-auto-stop', '0');
+	await saved;
+
 	await page.goto('/family');
 	await expect(page.getByTestId('running-timers')).toContainText('Feeding');
 

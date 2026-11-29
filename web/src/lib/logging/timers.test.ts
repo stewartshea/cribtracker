@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-	emptyBreastTimer, toggleSide, timerHasTime, sideTotals, isStaleTimer,
+	emptyBreastTimer, toggleSide, timerHasTime, timerIsRunning, sideTotals, isStaleTimer,
 	loadBreastTimer, saveBreastTimer, clearBreastTimer, BREAST_TIMER_STALE_MS,
-	storedTimers, feedTimerKey, pumpTimerKey, sleepTimerKey, type KeyValueStore,
+	storedTimers, feedTimerKey, pumpTimerKey, sleepTimerKey, breastTimerAutoStopDue,
+	BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES, type KeyValueStore,
 } from './timers';
+import { buildTimerFeed } from '../breast';
 
 function memoryStore(): KeyValueStore & { data: Record<string, string> } {
 	const data: Record<string, string> = {};
@@ -72,6 +74,60 @@ describe('isStaleTimer', () => {
 
 	it('an empty timer is never stale', () => {
 		expect(isStaleTimer(emptyBreastTimer(), T0 + 99 * BREAST_TIMER_STALE_MS)).toBe(false);
+	});
+});
+
+describe('breastTimerAutoStopDue', () => {
+	it('is not due before the window and is due at or after it', () => {
+		const s = toggleSide(emptyBreastTimer(), 'left', T0);
+		const limit = BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES;
+		expect(breastTimerAutoStopDue(s, T0 + (limit - 1) * MIN, limit)).toBe(false);
+		expect(breastTimerAutoStopDue(s, T0 + limit * MIN, limit)).toBe(true);
+		expect(breastTimerAutoStopDue(s, T0 + (limit + 15) * MIN, limit)).toBe(true);
+	});
+
+	it('reads elapsed off the wall clock, so a missed tick does not matter', () => {
+		// No interval ever fired for this state; the start alone decides.
+		const s = { ...emptyBreastTimer(), leftStartedAt: T0, leftLastAt: T0 };
+		expect(breastTimerAutoStopDue(s, T0 + 31 * MIN, 30)).toBe(true);
+	});
+
+	it('counts banked time plus the running side toward the window', () => {
+		// Left fed 20 min, was paused, right has been running 12: 32 total.
+		let s = toggleSide(emptyBreastTimer(), 'left', T0);
+		s = toggleSide(s, 'left', T0 + 20 * MIN);
+		s = toggleSide(s, 'right', T0 + 20 * MIN);
+		expect(breastTimerAutoStopDue(s, T0 + 32 * MIN, 30)).toBe(true);
+	});
+
+	it('never auto-stops a paused timer, however much time it banked', () => {
+		let s = toggleSide(emptyBreastTimer(), 'left', T0);
+		s = toggleSide(s, 'left', T0 + 90 * MIN);
+		expect(timerIsRunning(s)).toBe(false);
+		expect(breastTimerAutoStopDue(s, T0 + 4 * 60 * MIN, 30)).toBe(false);
+	});
+
+	it('is never due when the auto-stop is disabled', () => {
+		const s = toggleSide(emptyBreastTimer(), 'left', T0);
+		expect(breastTimerAutoStopDue(s, T0 + 5 * 60 * MIN, 0)).toBe(false);
+		expect(breastTimerAutoStopDue(s, T0 + 5 * 60 * MIN, -1)).toBe(false);
+		expect(breastTimerAutoStopDue(s, T0 + 5 * 60 * MIN, NaN)).toBe(false);
+	});
+
+	it('an empty timer is never due', () => {
+		expect(breastTimerAutoStopDue(emptyBreastTimer(), T0 + 5 * 60 * MIN, 30)).toBe(false);
+	});
+
+	it('both sides running past the window folds into one combined feed', () => {
+		// The decision for #101: rather than two rows, one feed carries both
+		// sides, exactly as a manual Stop at that instant would write.
+		const s = toggleSide(toggleSide(emptyBreastTimer(), 'left', T0), 'right', T0 + MIN);
+		const now = T0 + 31 * MIN;
+		expect(breastTimerAutoStopDue(s, now, 30)).toBe(true);
+		const feed = buildTimerFeed({ nowMs: now, ...s })!;
+		expect(feed.side).toBe('both');
+		expect(feed.leftDuration).toBe(31 * MIN);
+		expect(feed.rightDuration).toBe(30 * MIN);
 	});
 });
 

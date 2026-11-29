@@ -20,6 +20,7 @@ export interface FamilySettings {
 	appointmentNotifications?: boolean;
 	appointmentNotificationsSentAt?: string | null;
 	feedGroupingMinutes?: number;
+	breastTimerAutoStopMinutes?: number;
 	timezone?: string | null;
 	digestSendHour?: number | null;
 	appointmentSendHour?: number | null;
