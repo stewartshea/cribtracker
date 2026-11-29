@@ -3,11 +3,12 @@
 	import { browser } from '$app/environment';
 	import { Heart, Baby, Infinity as InfinityIcon, PenLine, Timer, RotateCcw, ChevronLeft } from 'lucide-svelte';
 	import { feedingAPI } from '$lib/api/records';
-	import { enqueueRecord } from '$lib/logging/outbox';
-	import { feedTimerKey, loadBreastTimer, timerHasTime } from '$lib/logging/timers';
+	import { claimAutoStop, releaseAutoStop, saveFeedRecord, feedAutoStopMessage } from '$lib/logging/autoStop';
+	import { feedTimerKey, loadBreastTimer, timerHasTime, BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES } from '$lib/logging/timers';
 	import { formatMinutes, localInputToIso, toLocalInput } from '$lib/logging/format';
 	import { loadRecentFeedings, apiError } from '$lib/logging/recent';
-	import { lastSide, sideTotalMs, buildManualBreastFeed, type TimerFeedPayload } from '$lib/breast';
+	import { lastSide, sideTotalMs, buildManualBreastFeed, type AutoStopDetail, type TimerFeedPayload } from '$lib/breast';
+	import { familySettingsStore } from '$lib/stores/familySettings';
 	import BreastTimer from './BreastTimer.svelte';
 	import BreastLogFields from './BreastLogFields.svelte';
 	import BottleFields from './BottleFields.svelte';
@@ -142,16 +143,10 @@
 		return null;
 	}
 
-	async function createOrQueue(payload: any): Promise<'saved' | 'queued'> {
-		try {
-			await feedingAPI.create(payload);
-			return 'saved';
-		} catch (err: any) {
-			// A network failure or 5xx is worth queueing; a 4xx means the data is wrong.
-			if (err?.response && err.response.status < 500) throw err;
-			enqueueRecord('feeding', payload);
-			return 'queued';
-		}
+	async function createOrQueue(payload: Parameters<typeof feedingAPI.create>[0]): Promise<'saved' | 'queued'> {
+		// One shared write path, so a feed saved from here and a feed
+		// auto-logged by the strip are the same record (issue #101).
+		return saveFeedRecord(payload);
 	}
 
 	async function finish(outcome: 'saved' | 'queued') {
@@ -178,6 +173,44 @@
 		} catch (err: any) {
 			fail(apiError(err, 'Failed to record feed.'));
 		} finally {
+			busy = false;
+		}
+	}
+
+	/**
+	 * The timer reached the family's auto-stop window and stopped itself
+	 * (issue #101). Record the feed the same way a manual Stop would, then say
+	 * so: the record now exists in the history, where it can be edited or
+	 * deleted, which is the correction path the notice points at.
+	 *
+	 * Claims the timer's key before writing: if the "In progress" strip already
+	 * logged and cleared it, this sheet only resets its own view rather than
+	 * writing a second feed.
+	 */
+	async function saveAutoStop(e: CustomEvent<AutoStopDetail>) {
+		const key = feedTimerKey(memberId);
+		if (!claimAutoStop(key, 'sheet')) {
+			timer.reset();
+			return;
+		}
+		busy = true;
+		try {
+			const { feed, minutes } = e.detail;
+			let outcome = await createOrQueue({ memberId, type: 'breast', notes: notes || undefined, ...feed });
+			// A combo's bottle is only written when the form can describe one:
+			// the cutoff can arrive with the bottle half-filled, and dropping the
+			// breast feed over a missing formula would be the worse failure.
+			if (kind === 'combo' && !bottleInvalid()) {
+				const second = await createOrQueue(bottleRecord(feed.startTime));
+				if (second === 'queued') outcome = 'queued';
+			}
+			timer.reset();
+			await finish(outcome);
+			dispatch('notice', { message: feedAutoStopMessage(minutes) });
+		} catch (err: any) {
+			fail(apiError(err, 'Failed to record the auto-stopped feed.'));
+		} finally {
+			releaseAutoStop(key);
 			busy = false;
 		}
 	}
@@ -250,7 +283,7 @@
 	{/if}
 
 	{#if kind !== 'bottle' && mode === 'timer'}
-		<BreastTimer bind:this={timer} storageKey={feedTimerKey(memberId)} lastSide={lastBreast} {busy} on:save={saveTimer} on:discarded={() => dispatch('notice', { message: 'An unsaved feed timer from earlier was discarded.' })}>
+		<BreastTimer bind:this={timer} storageKey={feedTimerKey(memberId)} lastSide={lastBreast} {busy} autoStopMinutes={$familySettingsStore?.breastTimerAutoStopMinutes ?? BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES} on:save={saveTimer} on:autostop={saveAutoStop} on:discarded={() => dispatch('notice', { message: 'An unsaved feed timer from earlier was discarded.' })}>
 			{#if kind === 'combo'}
 				<div class="mt-4 space-y-3 border-t pt-3">
 					<p class="text-sm font-medium text-ink-soft">Bottle</p>

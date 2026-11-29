@@ -79,6 +79,18 @@ export interface BreastFeedFields {
 
 export type TimerFeedPayload = BreastFeedFields & { endTime: string };
 
+/**
+ * What an auto-stopped timer hands its parent: the feed a manual Stop would
+ * have written at the same instant, plus the window that triggered it (for the
+ * notice text). One feed carrying both sides' elapsed time, not two rows —
+ * that is what a Stop at the cutoff produces, and it matches how a caregiver
+ * reads a feed that switched breasts.
+ */
+export interface AutoStopDetail {
+	feed: TimerFeedPayload;
+	minutes: number;
+}
+
 /** Fold any still-running side into its elapsed time and describe the feed. */
 export function buildTimerFeed(t: TimerSnapshot): TimerFeedPayload | null {
 	const leftMs = t.leftElapsed + (t.leftStartedAt ? t.nowMs - t.leftStartedAt : 0);

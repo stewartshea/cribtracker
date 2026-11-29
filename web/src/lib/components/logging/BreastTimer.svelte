@@ -4,18 +4,23 @@
 	import { Pause, Play, ArrowLeft, ArrowRight } from 'lucide-svelte';
 	import {
 		emptyBreastTimer, toggleSide, timerHasTime, timerIsRunning, sideTotals,
-		loadBreastTimer, saveBreastTimer, clearBreastTimer, notifyTimersChanged, type BreastTimerState, type Side,
+		loadBreastTimer, saveBreastTimer, clearBreastTimer, notifyTimersChanged,
+		breastTimerAutoStopDue, BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES,
+		type BreastTimerState, type Side,
 	} from '$lib/logging/timers';
 	import { holdWakeLock, releaseWakeLock, WAKE_LOCK_MAX_MS } from '$lib/logging/wakeLock';
-	import { buildTimerFeed, type TimerFeedPayload } from '$lib/breast';
+	import { buildTimerFeed, type AutoStopDetail, type TimerFeedPayload } from '$lib/breast';
+	import { markTimerSheetActive, clearTimerSheetActive } from '$lib/logging/autoStop';
 	import { formatElapsed } from '$lib/logging/format';
 
 	export let storageKey: string;
 	export let lastSide: Side | null = null;
 	export let saveLabel = 'Save';
 	export let busy = false;
+	/** Minutes before a running timer is stopped and logged. 0 disables it. */
+	export let autoStopMinutes = BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES;
 
-	const dispatch = createEventDispatcher<{ save: TimerFeedPayload; discarded: void }>();
+	const dispatch = createEventDispatcher<{ save: TimerFeedPayload; autostop: AutoStopDetail; discarded: void }>();
 
 	let state: BreastTimerState = emptyBreastTimer();
 	let now = Date.now();
@@ -23,6 +28,8 @@
 	let tick: ReturnType<typeof setInterval> | null = null;
 	let mounted = false;
 	let pendingDiscard = false;
+	let pendingAutoStop: AutoStopDetail | null = null;
+	let autoStopFired = false;
 
 	// The stored timer is read inside this block, with `state` assigned right
 	// here, so Svelte orders it ahead of the values derived from it. Doing the
@@ -33,6 +40,7 @@
 		loadedKey = storageKey;
 		state = loaded.state;
 		now = Date.now();
+		autoStopFired = false;
 		if (loaded.discarded) {
 			// Events fired during initialisation are lost: the parent has not
 			// attached its listener yet, so hold the message until mounted.
@@ -46,6 +54,19 @@
 	$: leftRunning = state.leftStartedAt !== null;
 	$: rightRunning = state.rightStartedAt !== null;
 	$: if (browser) { if (running) startTick(); else stopTick(); }
+
+	// Issue #101: stop and log a running timer once it passes the family's
+	// window. Every trigger — mount, the once-a-second tick, the wall-clock
+	// resync on returning from a locked or backgrounded screen, and any state
+	// change — funnels through this one reactive read. `autoStopFired` keeps a
+	// single timer from dispatching twice while the parent's save is in flight;
+	// it clears when the timer is reset or a different one is loaded.
+	//
+	// A paused timer is never due (`breastTimerAutoStopDue`), so a feed the
+	// caregiver already stopped is left for them to save or discard rather than
+	// being logged behind their back.
+	$: autoStopDue = browser && breastTimerAutoStopDue(state, now, autoStopMinutes);
+	$: if (autoStopDue && !autoStopFired) fireAutoStop();
 
 	// A running timer is the one thing that must outlive the screen locking.
 	// Ref-counted with the "In progress" strip, which is mounted behind the
@@ -64,6 +85,24 @@
 		if (tick) { clearInterval(tick); tick = null; }
 	}
 
+	/**
+	 * Stop at the cutoff and hand the parent the feed a manual Stop would have
+	 * written right now. Both running sides fold into one feed (buildTimerFeed),
+	 * which is the same record the Save button produces — one row, not two.
+	 *
+	 * An auto-stop can fire on the very first read of a parked timer, before the
+	 * parent has attached its listener; that event would be lost, so hold it
+	 * until `onMount` — the same reason `discarded` is deferred below.
+	 */
+	function fireAutoStop() {
+		const feed = buildTimerFeed({ nowMs: now, ...state });
+		if (!feed) return;
+		autoStopFired = true;
+		const detail: AutoStopDetail = { feed, minutes: autoStopMinutes };
+		if (mounted) dispatch('autostop', detail);
+		else pendingAutoStop = detail;
+	}
+
 	function toggle(side: Side) {
 		now = Date.now();
 		state = toggleSide(state, side, now);
@@ -79,6 +118,8 @@
 	/** Called by the parent once the feed is stored (or safely queued). */
 	export function reset() {
 		state = emptyBreastTimer();
+		autoStopFired = false;
+		pendingAutoStop = null;
 		clearBreastTimer(localStorage, storageKey);
 		notifyTimersChanged();
 	}
@@ -104,9 +145,18 @@
 
 	onMount(() => {
 		mounted = true;
+		// Tell the shared auto-stop registry this timer's logger is open, so the
+		// "In progress" strip yields its own check to this sheet — the sheet can
+		// carry the notes and a combo's bottle, which the strip cannot.
+		markTimerSheetActive(storageKey);
 		if (pendingDiscard) {
 			pendingDiscard = false;
 			dispatch('discarded');
+		}
+		if (pendingAutoStop) {
+			const detail = pendingAutoStop;
+			pendingAutoStop = null;
+			dispatch('autostop', detail);
 		}
 	});
 
@@ -118,6 +168,7 @@
 	onDestroy(() => {
 		stopTick();
 		releaseWakeLock(wakeHolder);
+		clearTimerSheetActive(storageKey);
 		if (browser) {
 			document.removeEventListener('visibilitychange', resync);
 			window.removeEventListener('pageshow', resync);

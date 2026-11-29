@@ -307,6 +307,17 @@
 		await refreshSummary();
 	}
 
+	/**
+	 * A parked feed timer was stopped and logged by the "In progress" strip
+	 * (issue #101), without the log sheet ever opening. Same handling as a
+	 * logged record: say so, and pull the lists and summary so the record shows.
+	 */
+	async function onAutoStopped(e: CustomEvent<{ message: string }>) {
+		notify(e.detail.message);
+		await refreshLists();
+		await refreshSummary();
+	}
+
 	onMount(async () => {
 		if (browser) {
 			loadStarred();
@@ -522,6 +533,7 @@
 			totals={listTotals}
 			{loadingMore}
 			on:log={(e) => openLog(e.detail.kind)}
+			on:autostopped={onAutoStopped}
 			on:loadmore={loadMoreLists}
 			on:refresh={async () => { await refreshLists(); await refreshSummary(); }}
 			on:pin={(e) => setQuickLink(e.detail.kind, true)}

@@ -1,5 +1,12 @@
 export const BREAST_TIMER_STALE_MS = 3 * 60 * 60 * 1000;
 
+/**
+ * Minutes a running breast feed timer may go before Nido stops it and logs the
+ * feed on the caregiver's behalf (issue #101). The family can change this, and
+ * 0 disables the auto-stop; this is the fallback when no setting is available.
+ */
+export const BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES = 30;
+
 export type Side = 'left' | 'right';
 
 export interface BreastTimerState {
@@ -87,6 +94,29 @@ export function isStaleTimer(s: BreastTimerState, now: number, maxMs = BREAST_TI
 	if (timerIsRunning(s)) return false;
 	const last = lastActivityAt(s);
 	return last !== null && now - last > maxMs;
+}
+
+/**
+ * Whether a running feed timer has passed the family's auto-stop window and
+ * should be stopped and logged (issue #101).
+ *
+ * Wall-clock, not tick counts: elapsed comes from `now - startedAt`, so a
+ * locked screen or a backgrounded PWA that misses a hundred ticks still reads
+ * the true duration the moment it wakes. The total shown on screen is the
+ * total compared here, so "past 30 min" means what the caregiver sees.
+ *
+ * Only a RUNNING timer is due. A paused timer is one the caregiver already
+ * stopped; re-logging it would invent a feed. This is the same distinction
+ * `isStaleTimer` draws, and it is why a paused-and-forgotten timer is never
+ * auto-logged — it is abandoned, not in progress.
+ *
+ * `limitMinutes <= 0` (or a non-number) disables the auto-stop, which is how a
+ * family opts out.
+ */
+export function breastTimerAutoStopDue(s: BreastTimerState, now: number, limitMinutes: number): boolean {
+	if (!Number.isFinite(limitMinutes) || limitMinutes <= 0) return false;
+	if (!timerIsRunning(s)) return false;
+	return sideTotals(s, now).totalMs >= limitMinutes * 60_000;
 }
 
 function isFiniteNumber(v: unknown): v is number {

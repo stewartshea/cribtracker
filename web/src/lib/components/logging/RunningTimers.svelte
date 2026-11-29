@@ -3,12 +3,14 @@
 	import { browser } from '$app/environment';
 	import { ChevronRight, Milk, Moon } from 'lucide-svelte';
 	import { formatElapsed } from '$lib/logging/format';
-	import { storedTimers, TIMERS_CHANGED_EVENT, type StoredTimer, type TimerKind } from '$lib/logging/timers';
+	import { storedTimers, TIMERS_CHANGED_EVENT, BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES, type StoredTimer, type TimerKind } from '$lib/logging/timers';
+	import { tryAutoStopFeed, feedAutoStopMessage } from '$lib/logging/autoStop';
+	import { familySettingsStore } from '$lib/stores/familySettings';
 	import { holdWakeLock, releaseWakeLock, WAKE_LOCK_MAX_MS } from '$lib/logging/wakeLock';
 
 	export let memberId: number | null = null;
 
-	const dispatch = createEventDispatcher<{ log: { kind: string } }>();
+	const dispatch = createEventDispatcher<{ log: { kind: string }; autostopped: { message: string } }>();
 
 	const LABELS: Record<TimerKind, string> = { feeds: 'Feeding', pumping: 'Pumping', sleep: 'Sleep' };
 
@@ -16,9 +18,52 @@
 	let lastMember: number | null | undefined;
 	let tick: ReturnType<typeof setInterval> | null = null;
 	let anyRunning = false;
+	let autoStopping = false;
 
 	function refresh() {
-		timers = browser ? storedTimers(localStorage, memberId, Date.now()) : [];
+		const now = Date.now();
+		timers = browser ? storedTimers(localStorage, memberId, now) : [];
+		void checkAutoStop(now);
+	}
+
+	/**
+	 * The one thing on the page that watches a parked timer: stop and log a
+	 * running FEED timer that has passed the family's window, even when the feed
+	 * logger sheet was never opened (issue #101). Paused, pump and sleep timers
+	 * are ignored by `tryAutoStopFeed`. `autoStopping` keeps a write in flight
+	 * from being started twice; the shared claim in `autoStop.ts` keeps this
+	 * from racing the sheet if it happens to open at the same moment.
+	 *
+	 * Runs off every trigger `refresh` already has — mount, the once-a-second
+	 * tick while a timer is parked, visibilitychange, pageshow and focus — so a
+	 * timer that crossed the window while the phone was locked is caught the
+	 * moment the app comes back, on wall-clock elapsed.
+	 */
+	async function checkAutoStop(now: number) {
+		if (!browser || memberId === null || autoStopping) return;
+		// Wait for the family's settings before deciding. Defaulting to 30 while
+		// the store is still loading would misfire for a family that set 0 (off);
+		// the next tick picks it up once the load lands (usually well under a
+		// second), and a parked timer keeps the tick alive.
+		const settings = $familySettingsStore;
+		if (!settings) return;
+		const minutes = settings.breastTimerAutoStopMinutes ?? BREAST_TIMER_DEFAULT_AUTO_STOP_MINUTES;
+		if (!minutes || minutes <= 0) return;
+		autoStopping = true;
+		try {
+			const result = await tryAutoStopFeed(localStorage, memberId, now, minutes);
+			if (result) {
+				timers = storedTimers(localStorage, memberId, Date.now());
+				dispatch('autostopped', { message: feedAutoStopMessage(result.minutes) });
+			}
+		} catch (err) {
+			// The shared save only throws on a 4xx; the fired-and-forgotten call
+			// must not become an unhandled rejection. The timer is left in place,
+			// so the next tick retries rather than losing the feed.
+			console.error('Auto-stop feed failed', err);
+		} finally {
+			autoStopping = false;
+		}
 	}
 
 	function startTick() {

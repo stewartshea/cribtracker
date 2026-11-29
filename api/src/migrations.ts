@@ -5,6 +5,7 @@
 // data-carrying JS migrations live beside the array entries that invoke them.
 import {
   DEFAULT_FEED_GROUPING_MINUTES,
+  DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES,
   type Migration,
 } from './db-core';
 import {
@@ -1541,6 +1542,25 @@ ALTER TABLE inventory_adjustments ADD COLUMN source TEXT DEFAULT 'manual';
       const assetCols = raw.pragma('table_info(home_assets)') as Array<{ name: string }>;
       if (assetCols.length && !assetCols.some((c) => c.name === 'manual_url')) {
         raw.exec('ALTER TABLE home_assets ADD COLUMN manual_url TEXT');
+      }
+    },
+  },
+  {
+    version: 51,
+    name: 'breast-timer-auto-stop',
+    // Issue #101: a breast feed timer left running is stopped and logged on
+    // the caregiver's behalf after this many minutes. 0 means "never
+    // auto-stop" — the setting is opt-out, and the column is NOT NULL with a
+    // default so an upgrade gives every family the feature without touching a
+    // row. Stored in minutes, like feed_grouping_minutes; the web app reads it
+    // as `breastTimerAutoStopMinutes`.
+    //
+    // Guarded like migrations 32-35: a database that already carries the
+    // column at an earlier user_version must not throw and block the family.
+    run: (raw) => {
+      const columns = raw.pragma('table_info(family_settings)') as Array<{ name: string }>;
+      if (!columns.some((c) => c.name === 'breast_timer_auto_stop_minutes')) {
+        raw.exec(`ALTER TABLE family_settings ADD COLUMN breast_timer_auto_stop_minutes INTEGER NOT NULL DEFAULT ${DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES}`);
       }
     },
   },

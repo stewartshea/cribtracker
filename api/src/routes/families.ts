@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { type AuthEnv, jwtSecret } from '../auth';
-import { NAMESPACE_HOUSEHOLD_ID, DEFAULT_FEED_GROUPING_MINUTES } from '../db-core';
+import { NAMESPACE_HOUSEHOLD_ID, DEFAULT_FEED_GROUPING_MINUTES, DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES } from '../db-core';
 import { CATEGORY_OPTIONS, CATEGORY_OPTION_KEY, DIGEST_FREQUENCIES, DEFAULT_CATEGORIES, EVENT_KIND_CATEGORIES, STAGES, STAGE_CATEGORIES, defaultStage, categoryTemplate, isStage, type DigestFrequency } from '../category-registry';
 import { ensureRegistry, getFamilyClient, markFamilyAbandonedIfUnoccupied } from '../namespaces';
 import { isValidTimezone } from '../timezone';
@@ -158,6 +158,10 @@ function settingsShape(row: any) {
 		// rows within this many minutes are one feed session. Column is NOT NULL
 		// with a default, but a hand-imported DB may predate it, so fall back.
 		feedGroupingMinutes: Number(row?.feed_grouping_minutes ?? DEFAULT_FEED_GROUPING_MINUTES),
+		// How long a breast feed timer may run before it is stopped and logged
+		// automatically (issue #101). 0 disables the auto-stop. NOT NULL with a
+		// default, but a hand-imported DB may predate it, so fall back.
+		breastTimerAutoStopMinutes: Number(row?.breast_timer_auto_stop_minutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES),
 		// The family's wall clock, as an IANA name, or null when nobody has chosen
 		// one yet. Null is deliberate rather than a UTC default: the web app reads
 		// an unset value as "detect the device's zone and offer it", so an upgrade
@@ -234,6 +238,10 @@ const settingsSchema = z.object({
 	shareAnonymizedDaily: z.boolean().optional(),
 	appointmentNotifications: z.boolean().optional(),
 	feedGroupingMinutes: z.number().int().min(1).max(240).optional(),
+	// Minutes a running breast timer may go before it is stopped and logged
+	// automatically (issue #101). 0 is a real choice, not "unset": it disables
+	// the auto-stop. Bounded so a typo cannot park a family at an absurd window.
+	breastTimerAutoStopMinutes: z.number().int().min(0).max(240).optional(),
 	// An IANA zone name, nullable so the family can clear a wrong choice. Checked
 	// against the runtime's tz database rather than a shape, so "Narnia/Chrome"
 	// is refused while a zone added in a tzdata update is accepted. A null clears
@@ -1115,7 +1123,7 @@ async function handleGetSettings(c: Context<AuthEnv>) {
 	if (!role) return c.json({ error: 'No family access' }, 403);
 
 	const res = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ? LIMIT 1',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ? LIMIT 1',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 	const row = res.rows[0] || null;
@@ -1134,13 +1142,13 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 	const role = await familyAccess(c);
 	if (!role) return c.json({ error: 'No family access' }, 403);
 
-	const { categories, categoryOptions, stageCategories, shareAnonymizedDaily, digestFrequency, appointmentNotifications, feedGroupingMinutes, timezone, digestSendHour, appointmentSendHour } = (c.req as any).valid('json');
+	const { categories, categoryOptions, stageCategories, shareAnonymizedDaily, digestFrequency, appointmentNotifications, feedGroupingMinutes, breastTimerAutoStopMinutes, timezone, digestSendHour, appointmentSendHour } = (c.req as any).valid('json');
 	if (shareAnonymizedDaily !== undefined && !(await familyAccess(c, ['owner', 'admin']))) {
 		return c.json({ error: 'Only an owner or admin can change anonymized sharing' }, 403);
 	}
 
 	const existing = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 
@@ -1149,8 +1157,8 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 			// Every column has to be listed, or the first write to a family with no
 			// settings row silently drops whichever ones are missing — which is how
 			// the digest frequency failed to persist.
-			sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, appointment_notifications, feed_grouping_minutes, timezone, digest_send_hour, appointment_send_hour) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-			args: [NAMESPACE_HOUSEHOLD_ID, categories ? JSON.stringify(categories) : null, categoryOptions ? JSON.stringify(categoryOptions) : JSON.stringify({}), stageCategories ? JSON.stringify(stageCategories) : null, digestFrequency ?? null, shareAnonymizedDaily ? 1 : 0, appointmentNotifications ? 1 : 0, feedGroupingMinutes ?? DEFAULT_FEED_GROUPING_MINUTES, timezone ?? null, digestSendHour ?? null, appointmentSendHour ?? null],
+			sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, appointment_notifications, feed_grouping_minutes, breast_timer_auto_stop_minutes, timezone, digest_send_hour, appointment_send_hour) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			args: [NAMESPACE_HOUSEHOLD_ID, categories ? JSON.stringify(categories) : null, categoryOptions ? JSON.stringify(categoryOptions) : JSON.stringify({}), stageCategories ? JSON.stringify(stageCategories) : null, digestFrequency ?? null, shareAnonymizedDaily ? 1 : 0, appointmentNotifications ? 1 : 0, feedGroupingMinutes ?? DEFAULT_FEED_GROUPING_MINUTES, breastTimerAutoStopMinutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES, timezone ?? null, digestSendHour ?? null, appointmentSendHour ?? null],
 		});
 	} else {
 		const cur = settingsShape(existing.rows[0]);
@@ -1161,6 +1169,7 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 		const nextDigest = digestFrequency !== undefined ? digestFrequency : cur.digestFrequency;
 		const nextAppointmentNotifications = appointmentNotifications !== undefined ? appointmentNotifications : cur.appointmentNotifications;
 		const nextFeedGroupingMinutes = feedGroupingMinutes !== undefined ? feedGroupingMinutes : cur.feedGroupingMinutes;
+		const nextBreastTimerAutoStopMinutes = breastTimerAutoStopMinutes !== undefined ? breastTimerAutoStopMinutes : cur.breastTimerAutoStopMinutes;
 		// `timezone` is tri-state: omitted keeps the current value, `null` clears
 		// the preference, a name sets it. `!== undefined` is what keeps those
 		// apart — a `??` here would make clearing impossible.
@@ -1171,13 +1180,13 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 		const nextDigestSendHour = digestSendHour !== undefined ? digestSendHour : cur.digestSendHour;
 		const nextAppointmentSendHour = appointmentSendHour !== undefined ? appointmentSendHour : cur.appointmentSendHour;
 		await db.execute({
-			sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, appointment_notifications = ?, feed_grouping_minutes = ?, timezone = ?, digest_send_hour = ?, appointment_send_hour = ?, updated_at = ? WHERE family_id = ?',
-			args: [nextCategories ? JSON.stringify(nextCategories) : null, JSON.stringify(nextOptions ?? {}), nextStageCategories ? JSON.stringify(nextStageCategories) : null, nextDigest, nextShare ? 1 : 0, nextAppointmentNotifications ? 1 : 0, nextFeedGroupingMinutes, nextTimezone, nextDigestSendHour, nextAppointmentSendHour, isoNow(), NAMESPACE_HOUSEHOLD_ID],
+			sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, appointment_notifications = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ?, timezone = ?, digest_send_hour = ?, appointment_send_hour = ?, updated_at = ? WHERE family_id = ?',
+			args: [nextCategories ? JSON.stringify(nextCategories) : null, JSON.stringify(nextOptions ?? {}), nextStageCategories ? JSON.stringify(nextStageCategories) : null, nextDigest, nextShare ? 1 : 0, nextAppointmentNotifications ? 1 : 0, nextFeedGroupingMinutes, nextBreastTimerAutoStopMinutes, nextTimezone, nextDigestSendHour, nextAppointmentSendHour, isoNow(), NAMESPACE_HOUSEHOLD_ID],
 		});
 	}
 
 	const fres = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 	return c.json({ message: 'Settings updated', settings: settingsShape(fres.rows[0]), anonymizedPreview: await buildAnonymizedDailyPreview(db) });
@@ -1255,7 +1264,7 @@ async function handleExportFamily(c: Context<AuthEnv>) {
 	// Only the four settings the export actually writes are read here. Timezone
 	// and the local send hours are display/routing preferences, not records, and
 	// the export deliberately does not carry them.
-	const familySettingsRow = (await db.execute({ sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] })).rows[0];
+	const familySettingsRow = (await db.execute({ sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] })).rows[0];
 	const invitations = (await db.execute({
 		sql: 'SELECT email, status, created_at FROM family_invitations WHERE family_id = ? ORDER BY created_at',
 		args: [NAMESPACE_HOUSEHOLD_ID],
@@ -1265,6 +1274,7 @@ async function handleExportFamily(c: Context<AuthEnv>) {
 		categoryOptions: parseJson<Record<string, unknown>>(familySettingsRow.category_options, {}),
 		shareAnonymizedDaily: Number(familySettingsRow.share_anonymized_daily ?? 0) === 1,
 		feedGroupingMinutes: Number(familySettingsRow.feed_grouping_minutes ?? DEFAULT_FEED_GROUPING_MINUTES),
+		breastTimerAutoStopMinutes: Number(familySettingsRow.breast_timer_auto_stop_minutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES),
 	} : null;
 	exportData.invitations = invitations.map((r) => ({ email: r?.email, status: r?.status, createdAt: r?.created_at }));
 	return c.json(exportData);
@@ -1402,11 +1412,14 @@ await db.execute({ sql: `INSERT INTO feedings (subject_id, start_time, end_time,
 		const stages = body.settings.stageCategories ?? null;
 		const digest = body.settings.digestFrequency ?? null;
 		const grouping = body.settings.feedGroupingMinutes ?? DEFAULT_FEED_GROUPING_MINUTES;
+		// The auto-stop window is a family preference like the rest, so a
+		// restored family keeps it rather than silently reverting to 30.
+		const autoStop = body.settings.breastTimerAutoStopMinutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES;
 		const existingSettings = await db.execute({ sql: 'SELECT family_id FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] });
 		if (existingSettings.rows.length === 0) {
-			await db.execute({ sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, feed_grouping_minutes) VALUES (?,?,?,?,?,?,?)', args: [NAMESPACE_HOUSEHOLD_ID, cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping] });
+			await db.execute({ sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, feed_grouping_minutes, breast_timer_auto_stop_minutes) VALUES (?,?,?,?,?,?,?,?)', args: [NAMESPACE_HOUSEHOLD_ID, cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop] });
 		} else {
-			await db.execute({ sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, feed_grouping_minutes = ? WHERE family_id = ?', args: [cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, NAMESPACE_HOUSEHOLD_ID] });
+			await db.execute({ sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ? WHERE family_id = ?', args: [cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop, NAMESPACE_HOUSEHOLD_ID] });
 		}
 	}
 

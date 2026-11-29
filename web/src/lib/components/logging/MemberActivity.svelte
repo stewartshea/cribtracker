@@ -34,7 +34,7 @@
 	export let totals: Record<string, number> = {};
 	export let loadingMore = false;
 
-	const dispatch = createEventDispatcher<{ log: { kind: string }; loadmore: void; refresh: void; pin: { kind: string }; unpin: { kind: string }; saveTiles: { tiles: string[] | null } }>();
+	const dispatch = createEventDispatcher<{ log: { kind: string }; autostopped: { message: string }; loadmore: void; refresh: void; pin: { kind: string }; unpin: { kind: string }; saveTiles: { tiles: string[] | null } }>();
 
 	$: firstQuick = activeCategories[0] || 'feeds';
 </script>
@@ -47,7 +47,7 @@
 		on:unpin={(e) => dispatch('unpin', e.detail)}
 	/>
 
-<RunningTimers {memberId} on:log={(e) => dispatch('log', e.detail)} />
+<RunningTimers {memberId} on:log={(e) => dispatch('log', e.detail)} on:autostopped={(e) => dispatch('autostopped', e.detail)} />
 
 <TodaySummary {summary} name={memberName} categories={activeCategories} {stage} tiles={dashboardTiles} latestVital={vitals[0] ?? null} on:log={(e) => dispatch('log', e.detail)} on:saveTiles={(e) => dispatch('saveTiles', e.detail)} />
 
