@@ -9,6 +9,7 @@
 	import { CATEGORIES, milestoneCategory } from '$lib/shared';
 	import { formatLength, formatWeight } from '$lib/growth/units';
 	import { zonedOptions } from '$lib/logging/format';
+	import { paginateList, DEFAULT_ACTIVITY_PAGE_SIZE, ACTIVITY_PAGE_SIZE_OPTIONS } from '$lib/logging/pagination';
 	import RecordEditModal from '$lib/components/RecordEditModal.svelte';
 	import AttachmentPreview from '$lib/components/AttachmentPreview.svelte';
 	import { breastDetail } from '$lib/breast';
@@ -41,8 +42,19 @@
 
 	const dispatch = createEventDispatcher();
 
-	const WINDOW_STEP = 200;
-	let visibleCount = WINDOW_STEP;
+	// True pagination over the loaded, merged rows: 20 per page by default.
+	// Next walks the pages already in memory and, at the last one, pulls older
+	// records from the server so a filtered or mid-list view keeps going.
+	let pageSize = DEFAULT_ACTIVITY_PAGE_SIZE;
+	let currentPage = 1;
+	// Set when Next asked the server for more instead of stepping to a loaded
+	// page; cleared once the fetch settles so the advance is seamless.
+	let pendingAdvance = false;
+	let waitingForLoad = false;
+	let pagesWhenRequested = 0;
+	// The activities block itself, so flipping pages can pull its top back into
+	// view when the reader has scrolled past it.
+	let containerEl: HTMLElement;
 
 	// A category pill can be backed by a whole list rather than a slice of one:
 	// Feeds and Pumping both come from `feedings`, and Firsts/Routines/Medical/
@@ -173,12 +185,23 @@
 	}
 
 	$: filtered = selected.length === 0 ? merged : merged.filter((r) => selected.includes(r._cat));
-	$: rows = filtered.slice(0, visibleCount);
+	// The page is a window over the loaded rows; displayTotal carries the
+	// server's honest count forward into totalPages. Assigned in one block so
+	// the clamp can write `currentPage` back without a reactive cycle.
+	let page = paginateList<any>([], 1, DEFAULT_ACTIVITY_PAGE_SIZE);
+	$: {
+		const next = paginateList(filtered, currentPage, pageSize, displayTotal);
+		page = next;
+		// The page must stay real as rows come and go: deleting the last record
+		// on page 2, or narrowing a filter, drops us cleanly onto the last page
+		// that still exists instead of an empty one.
+		if (next.page !== currentPage) currentPage = next.page;
+	}
+	$: rows = page.slice;
 	$: serverTotal = Object.values(totals).reduce((a, b) => a + (b ?? 0), 0);
 	$: loadedTotal = feedings.length + diapers.length + sleeps.length + growths.length
 		+ milestones.length + vaccinations.length + moods.length + journalEntries.length
 		+ vitals.length;
-	$: moreLoadedButHidden = filtered.length > visibleCount;
 	// With no filter the whole feed is one pool. Once categories are selected,
 	// only their backing lists can grow — the page appends by list offset, so
 	// asking the global totals would offer a button that fetches nothing.
@@ -192,6 +215,70 @@
 	// rather than quoting a total that includes rows the filter will not show.
 	$: displayTotal = selected.length === 0 ? (serverTotal || loadedTotal) : filtered.length;
 
+	// Start a fresh page whenever the pool underneath changes identity: a
+	// different member, a new category filter, or a new page size.
+	let lastMember: number | null = null;
+	$: if (memberId !== lastMember) {
+		lastMember = memberId;
+		currentPage = 1;
+		pendingAdvance = false;
+		waitingForLoad = false;
+	}
+	let lastSelection = '';
+	$: if (selected.join(',') !== lastSelection) {
+		lastSelection = selected.join(',');
+		currentPage = 1;
+		pendingAdvance = false;
+		waitingForLoad = false;
+	}
+	let lastPageSize = pageSize;
+	$: if (pageSize !== lastPageSize) {
+		lastPageSize = pageSize;
+		currentPage = 1;
+		pendingAdvance = false;
+		waitingForLoad = false;
+	}
+
+	// Seamless server hand-off: when a requested fetch settles, step forward
+	// only if it brought rows that match the active filter. If it did not (the
+	// fetched list slice was all other categories), clear the pending advance
+	// anyway so Next is usable rather than stuck on "Loading…".
+	$: if (pendingAdvance) {
+		if (loadingMore) {
+			waitingForLoad = true;
+		} else if (waitingForLoad) {
+			waitingForLoad = false;
+			pendingAdvance = false;
+			if (page.loadedPages > pagesWhenRequested) goToPage(currentPage + 1);
+		}
+	}
+
+	function goToPage(next: number) {
+		currentPage = next;
+		// Only scroll when the block's top is above the viewport — a gentle tug
+		// back to the start of the page, never a jump for someone already there.
+		if (containerEl && containerEl.getBoundingClientRect().top < 0) {
+			containerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	}
+
+	function prevPage() {
+		if (page.hasPrev) goToPage(page.page - 1);
+	}
+
+	function nextPage() {
+		if (page.hasNextLoaded) {
+			goToPage(page.page + 1);
+			return;
+		}
+		if (moreOnServer && !loadingMore) {
+			pendingAdvance = true;
+			waitingForLoad = false;
+			pagesWhenRequested = page.loadedPages;
+			dispatch('loadmore');
+		}
+	}
+
 	function listLength(key: string): number {
 		switch (key) {
 			case 'feedings': return feedings.length;
@@ -204,15 +291,6 @@
 			case 'journalEntries': return journalEntries.length;
 			case 'vitals': return vitals.length;
 			default: return 0;
-		}
-	}
-
-	let lastSelection = '';
-	$: {
-		const key = selected.join(',');
-		if (key !== lastSelection) {
-			lastSelection = key;
-			visibleCount = WINDOW_STEP;
 		}
 	}
 
@@ -315,7 +393,7 @@
 	}
 </script>
 
-<div>
+<div bind:this={containerEl}>
 	<div class="flex flex-wrap items-center gap-2 mb-3">
 		<div class="relative flex-1 min-w-0">
 			<button
@@ -367,31 +445,10 @@
 		</div>
 	</div>
 
-	{#if rows.length > 0}
-		<div class="flex flex-col items-center gap-2 py-4 text-center">
-			<p class="text-xs text-ink-soft">
-				Showing {rows.length} of {displayTotal}
-			</p>
-			{#if moreLoadedButHidden}
-				<button
-					type="button"
-					on:click={() => (visibleCount += WINDOW_STEP)}
-					class="px-4 h-9 rounded-full text-sm font-semibold border border-line-soft text-ink hover:bg-surface2 transition-colors"
-				>
-					Show more
-				</button>
-			{/if}
-			{#if moreOnServer}
-				<button
-					type="button"
-					on:click={() => dispatch('loadmore')}
-					disabled={loadingMore}
-					class="px-4 h-9 rounded-full text-sm font-semibold border border-line-soft text-ink hover:bg-surface2 transition-colors disabled:opacity-50"
-				>
-					{loadingMore ? 'Loading…' : 'Load older records'}
-				</button>
-			{/if}
-		</div>
+	{#if filtered.length > 0}
+		<p class="mb-2 text-xs text-ink-soft" data-testid="activities-count">
+			Showing {page.start}–{page.end} of {displayTotal}
+		</p>
 	{/if}
 
 	{#if rows.length === 0}
@@ -472,6 +529,47 @@
 					{/each}
 				</tbody>
 			</table>
+		</div>
+	{/if}
+
+	{#if filtered.length > 0}
+		<div class="mt-4 pt-3 border-t border-line-soft flex flex-wrap items-center justify-between gap-3" data-testid="activities-pagination">
+			<label class="flex items-center gap-2 text-xs text-ink-soft">
+				<span>Per page</span>
+				<select
+					bind:value={pageSize}
+					aria-label="Activities per page"
+					data-testid="activities-page-size"
+					class="h-9 px-2 rounded-md border border-line bg-page text-ink text-sm"
+				>
+					{#each ACTIVITY_PAGE_SIZE_OPTIONS as opt}
+						<option value={opt}>{opt}</option>
+					{/each}
+				</select>
+			</label>
+			<div class="flex items-center gap-2">
+				<button
+					type="button"
+					on:click={prevPage}
+					disabled={!page.hasPrev}
+					data-testid="activities-prev"
+					class="h-9 px-3 rounded-md border border-line-soft text-sm font-semibold text-ink hover:bg-surface2 transition-colors disabled:opacity-50"
+				>
+					Previous
+				</button>
+				<span class="text-sm text-ink-soft whitespace-nowrap" data-testid="activities-page-indicator">
+					Page {page.page} of {page.totalPages}{selected.length > 0 && moreOnServer ? '+' : ''}
+				</span>
+				<button
+					type="button"
+					on:click={nextPage}
+					disabled={(!page.hasNextLoaded && !moreOnServer) || loadingMore}
+					data-testid="activities-next"
+					class="h-9 px-3 rounded-md border border-line-soft text-sm font-semibold text-ink hover:bg-surface2 transition-colors disabled:opacity-50"
+				>
+					{loadingMore && pendingAdvance ? 'Loading…' : 'Next'}
+				</button>
+			</div>
 		</div>
 	{/if}
 </div>

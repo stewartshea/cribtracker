@@ -50,7 +50,11 @@ export const trackingListsStore = writable<TrackingListsState>({
 	loadingMore: false,
 });
 
-const HISTORY_PAGE_SIZE = 200;
+// 100 per list, matching the API's own DEFAULT_PAGE_SIZE. Halves the initial
+// fetch/cache footprint versus the old 200 while still giving five full
+// 20-item client-side pages per list for instant paging, and enough recent
+// rows to merge the nine record types into an honest chronological feed.
+const HISTORY_PAGE_SIZE = 100;
 
 const LIST_SOURCES = [
 	{ key: 'feedings', field: 'feedings', page: (id: number, o: PageOptions) => feedingAPI.getPage(id, o) },
