@@ -13,12 +13,13 @@ export const attachmentsAPI = {
     refType: string,
     refId: number,
     file: File,
-    ocr?: { ocrStatus?: string | null; ocrText?: string | null },
+    ocr?: { ocrStatus?: string | null; ocrText?: string | null; ocrLanguage?: string | null },
   ) => {
     const form = new FormData();
     form.set('refType', refType);
     form.set('refId', String(refId));
     form.set('file', file);
+    if (ocr?.ocrLanguage) form.set('ocrLanguage', ocr.ocrLanguage);
     if (ocr?.ocrStatus) {
       form.set('ocrStatus', ocr.ocrStatus);
       if (ocr.ocrText) form.set('ocrText', ocr.ocrText);
@@ -51,4 +52,15 @@ export const attachmentsAPI = {
   file: (id: number) => api.get(`/attachments/${id}/file`, { responseType: 'blob' }),
   /** Same-origin URL for the decrypted bytes, for callers that hold a token. */
   fileUrl: (id: number) => `/api/v1/attachments/${id}/file`,
+  /**
+   * Re-run text extraction on the bytes already stored, optionally in another
+   * language (HOME #99), without re-uploading. Returns the updated attachment
+   * plus what this attempt actually did. Never throws on an extraction failure
+   * — a bad page comes back as an honest status on the attachment.
+   */
+  retryOcr: (id: number, language?: string) =>
+    api.post<{
+      attachment: AttachmentMeta;
+      ocr: { status: string; language: string; preservedPreviousText: boolean };
+    }>(`/attachments/${id}/ocr`, language ? { language } : {}, { timeout: 60000 }),
 };

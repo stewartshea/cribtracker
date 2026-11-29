@@ -27,6 +27,9 @@ export interface FamilySettings {
 	breastFeedDefaultBasis?: 'feed' | 'side' | null;
 	breastFeedDefaultOzLeft?: number | null;
 	breastFeedDefaultOzRight?: number | null;
+	// The default language new document uploads are read in (HOME #99), as a
+	// Tesseract code. Null/absent reads as English.
+	ocrLanguage?: string | null;
 	timezone?: string | null;
 	digestSendHour?: number | null;
 	appointmentSendHour?: number | null;

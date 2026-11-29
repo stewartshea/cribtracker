@@ -30,6 +30,8 @@ export type AttachmentMeta = {
   ocrStatus?: OcrStatus | null;
   /** The extracted text, when the file was read; null when there is none. */
   ocrText?: string | null;
+  /** The OCR language the text was read in (HOME #99); null = unknown/never read. */
+  ocrLanguage?: string | null;
   createdAt?: string;
   createdBy?: string | null;
 };
@@ -526,6 +528,8 @@ export interface ReceiptOcrPreviewPage {
 	filename: string | null;
 	ocrStatus: OcrStatus;
 	ocrText: string | null;
+	/** The language this page was read in (HOME #99). */
+	ocrLanguage?: string;
 }
 
 /**

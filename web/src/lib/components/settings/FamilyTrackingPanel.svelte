@@ -8,6 +8,7 @@
 	import { familySettingsStore, anonymizedPreview, type FamilySettings } from '$lib/stores/familySettings';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { CATEGORIES } from '$lib/shared';
+	import { OCR_LANGUAGES, DEFAULT_OCR_LANGUAGE } from '$lib/ocrLanguages';
 	import { DIGEST_FREQUENCIES } from '$lib/vocabulary.generated';
 
 	/**
@@ -98,6 +99,26 @@
 			notify(next === 0 ? 'Breast timer auto-stop turned off.' : `Breast timer will stop and log the feed after ${next} minutes.`);
 		} catch (err: any) {
 			fail(err.response?.data?.error || 'Could not update the breast timer auto-stop.');
+		}
+	}
+
+	/**
+	 * The language new document uploads are read in by default (HOME #99).
+	 * Documents are scanned for search, and a French or German receipt stays
+	 * unreadable if OCR only knows English; this is the family's answer.
+	 */
+	function onOcrLanguageChange(e: Event) {
+		void setOcrLanguage((e.currentTarget as HTMLSelectElement).value);
+	}
+
+	async function setOcrLanguage(next: string) {
+		if (!activeFamilyId) return;
+		try {
+			const res = await familiesAPI.updateSettings(activeFamilyId, { ocrLanguage: next });
+			familySettingsStore.update((s) => (s ? { ...s, ocrLanguage: res.data.settings?.ocrLanguage ?? next } : s));
+			notify('Default document language updated.');
+		} catch (err: any) {
+			fail(err.response?.data?.error || 'Could not update the document language.');
 		}
 	}
 
@@ -765,6 +786,27 @@
 					See everything on the <a href="/appointments" class="text-link underline">upcoming page</a>.
 				</p>
 			</div>
+		</div>
+	{/if}
+	{#if $familySettingsStore}
+		<div class="border-t border-line-soft pt-4">
+			<h4 class="font-display font-semibold text-sm mb-1">Documents</h4>
+			<p class="text-sm text-ink-soft mb-3">
+				Scanned receipts and manuals are read for search. A document in another language stays
+				unreadable if OCR only knows English, so this is the language a new upload is read in.
+				An individual file can be re-read in a different language from its thumbnail.
+			</p>
+			<label for="family-ocr-language" class="block text-sm font-medium text-ink-soft mb-1">Read documents in</label>
+			<select
+				id="family-ocr-language"
+				value={$familySettingsStore.ocrLanguage ?? DEFAULT_OCR_LANGUAGE}
+				on:change={onOcrLanguageChange}
+				class="w-full px-3 py-2 border border-line rounded-md"
+			>
+				{#each OCR_LANGUAGES as language}
+					<option value={language.code}>{language.label}</option>
+				{/each}
+			</select>
 		</div>
 	{/if}
 	{#if $familySettingsStore}

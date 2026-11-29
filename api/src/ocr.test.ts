@@ -18,6 +18,7 @@ import {
 	setOcrExtractor,
 	sniffContentType,
 } from './ocr';
+import { DEFAULT_OCR_LANGUAGE, OCR_LANGUAGES, isSupportedOcrLanguage, resolveOcrLanguage } from './ocr-languages';
 
 /** A minimal, structurally valid single-page PDF with one text operator. */
 function minimalPdf(text: string): Buffer {
@@ -330,6 +331,60 @@ describe('ocr: the override seam', () => {
 		await expect(
 			extractAttachmentText({ buffer: Buffer.from('x'), contentType: 'text/plain', filename: null }),
 		).resolves.toEqual({ status: 'failed', text: null });
+	});
+});
+
+describe('ocr: the language allowlist', () => {
+	it('lists the Latin languages the image ships', () => {
+		const codes = OCR_LANGUAGES.map((language) => language.code);
+		expect(codes).toContain(DEFAULT_OCR_LANGUAGE);
+		expect(codes).toEqual(expect.arrayContaining(['eng', 'fra', 'deu', 'spa', 'ita', 'por', 'nld']));
+		// Every entry carries a human label for the picker.
+		for (const language of OCR_LANGUAGES) expect(language.label.length).toBeGreaterThan(0);
+	});
+
+	it('accepts a supported code and refuses anything else', () => {
+		expect(isSupportedOcrLanguage('fra')).toBe(true);
+		expect(isSupportedOcrLanguage('eng')).toBe(true);
+		expect(isSupportedOcrLanguage('xyz')).toBe(false);
+		expect(isSupportedOcrLanguage('')).toBe(false);
+		expect(isSupportedOcrLanguage(null)).toBe(false);
+		expect(isSupportedOcrLanguage(42)).toBe(false);
+	});
+
+	it('falls back to the default rather than throwing on an unknown code', () => {
+		// The module's never-fail contract: the routes are where an unknown code
+		// is a 400, but extraction itself must still return an answer.
+		expect(resolveOcrLanguage('deu')).toBe('deu');
+		expect(resolveOcrLanguage('nope')).toBe(DEFAULT_OCR_LANGUAGE);
+		expect(resolveOcrLanguage(undefined)).toBe(DEFAULT_OCR_LANGUAGE);
+	});
+});
+
+describe('ocr: the language is handed to the extractor', () => {
+	it('passes the chosen language through the override seam', async () => {
+		let seen: string | null | undefined;
+		setOcrExtractor(async (input) => {
+			seen = input.language;
+			return { status: 'done', text: 'ok' };
+		});
+		await extractAttachmentText({
+			buffer: Buffer.from('x'),
+			contentType: 'text/plain',
+			filename: null,
+			language: 'fra',
+		});
+		expect(seen).toBe('fra');
+	});
+
+	it('passes null through when the caller named no language', async () => {
+		let seen: unknown = 'unset';
+		setOcrExtractor(async (input) => {
+			seen = input.language;
+			return { status: 'empty', text: null };
+		});
+		await extractAttachmentText({ buffer: Buffer.from('x'), contentType: 'text/plain', filename: null });
+		expect(seen).toBeUndefined();
 	});
 });
 

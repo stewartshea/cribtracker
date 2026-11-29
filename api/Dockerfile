@@ -6,7 +6,13 @@ FROM node:22-alpine
 # from source, which needs python3/make/g++. Without these the image build
 # works on some runners and not others depending on what prebuilds exist
 # that day.
-RUN apk add --no-cache python3 make g++ tesseract-ocr tesseract-ocr-data-eng poppler-utils
+# Tesseract ships with English only; the Latin language packs below back the
+# allowlist in api/src/ocr-languages.ts (issue #99). A code the image does not
+# install would fail at runtime, so the two lists are kept in step.
+RUN apk add --no-cache python3 make g++ tesseract-ocr \
+    tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-deu \
+    tesseract-ocr-data-spa tesseract-ocr-data-ita tesseract-ocr-data-por \
+    tesseract-ocr-data-nld poppler-utils
 
 WORKDIR /app
 

@@ -12,6 +12,7 @@ import { CATEGORY_OPTIONS, CATEGORY_OPTION_KEY, DIGEST_FREQUENCIES, DEFAULT_CATE
 import { ensureRegistry, getFamilyClient, markFamilyAbandonedIfUnoccupied } from '../namespaces';
 import { isValidTimezone } from '../timezone';
 import { EncryptedBlobStore } from '../blob-store';
+import { DEFAULT_OCR_LANGUAGE, OCR_LANGUAGE_CODES, isSupportedOcrLanguage } from '../ocr-languages';
 import { getAppSettings, sendMail, smtpConfigured, baseUrl } from '../mail';
 import { renderFamilyInviteEmail } from '../mail-templates';
 
@@ -170,6 +171,10 @@ function settingsShape(row: any) {
 		breastFeedDefaultBasis: row?.breast_feed_default_basis ? String(row.breast_feed_default_basis) : null,
 		breastFeedDefaultOzLeft: row?.breast_feed_default_oz_left == null ? null : Number(row.breast_feed_default_oz_left),
 		breastFeedDefaultOzRight: row?.breast_feed_default_oz_right == null ? null : Number(row.breast_feed_default_oz_right),
+		// The family's default OCR language for new document uploads (issue
+		// #99). Null in the column means "never chosen"; it reads as English,
+		// the same default the OCR module itself uses.
+		ocrLanguage: isSupportedOcrLanguage(row?.ocr_language) ? String(row.ocr_language) : DEFAULT_OCR_LANGUAGE,
 		// The family's wall clock, as an IANA name, or null when nobody has chosen
 		// one yet. Null is deliberate rather than a UTC default: the web app reads
 		// an unset value as "detect the device's zone and offer it", so an upgrade
@@ -258,6 +263,10 @@ const settingsSchema = z.object({
 	breastFeedDefaultBasis: z.enum(['feed', 'side']).nullable().optional(),
 	breastFeedDefaultOzLeft: z.number().min(0).max(40).nullable().optional(),
 	breastFeedDefaultOzRight: z.number().min(0).max(40).nullable().optional(),
+	// The language a new document upload is read in by default (issue #99),
+	// from the image's allowlist. Not nullable: English is always available, so
+	// "unset" is expressed by omitting the field, not by null.
+	ocrLanguage: z.enum(OCR_LANGUAGE_CODES).optional(),
 	// An IANA zone name, nullable so the family can clear a wrong choice. Checked
 	// against the runtime's tz database rather than a shape, so "Narnia/Chrome"
 	// is refused while a zone added in a tzdata update is accepted. A null clears
@@ -1139,7 +1148,7 @@ async function handleGetSettings(c: Context<AuthEnv>) {
 	if (!role) return c.json({ error: 'No family access' }, 403);
 
 	const res = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ? LIMIT 1',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ? LIMIT 1',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 	const row = res.rows[0] || null;
@@ -1158,13 +1167,13 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 	const role = await familyAccess(c);
 	if (!role) return c.json({ error: 'No family access' }, 403);
 
-	const { categories, categoryOptions, stageCategories, shareAnonymizedDaily, digestFrequency, appointmentNotifications, feedGroupingMinutes, breastTimerAutoStopMinutes, breastFeedDefaultOz, breastFeedDefaultBasis, breastFeedDefaultOzLeft, breastFeedDefaultOzRight, timezone, digestSendHour, appointmentSendHour } = (c.req as any).valid('json');
+	const { categories, categoryOptions, stageCategories, shareAnonymizedDaily, digestFrequency, appointmentNotifications, feedGroupingMinutes, breastTimerAutoStopMinutes, breastFeedDefaultOz, breastFeedDefaultBasis, breastFeedDefaultOzLeft, breastFeedDefaultOzRight, ocrLanguage, timezone, digestSendHour, appointmentSendHour } = (c.req as any).valid('json');
 	if (shareAnonymizedDaily !== undefined && !(await familyAccess(c, ['owner', 'admin']))) {
 		return c.json({ error: 'Only an owner or admin can change anonymized sharing' }, 403);
 	}
 
 	const existing = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 
@@ -1173,8 +1182,8 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 			// Every column has to be listed, or the first write to a family with no
 			// settings row silently drops whichever ones are missing — which is how
 			// the digest frequency failed to persist.
-			sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, appointment_notifications, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, timezone, digest_send_hour, appointment_send_hour) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-			args: [NAMESPACE_HOUSEHOLD_ID, categories ? JSON.stringify(categories) : null, categoryOptions ? JSON.stringify(categoryOptions) : JSON.stringify({}), stageCategories ? JSON.stringify(stageCategories) : null, digestFrequency ?? null, shareAnonymizedDaily ? 1 : 0, appointmentNotifications ? 1 : 0, feedGroupingMinutes ?? DEFAULT_FEED_GROUPING_MINUTES, breastTimerAutoStopMinutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES, breastFeedDefaultOz ?? null, breastFeedDefaultBasis ?? null, breastFeedDefaultOzLeft ?? null, breastFeedDefaultOzRight ?? null, timezone ?? null, digestSendHour ?? null, appointmentSendHour ?? null],
+			sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, appointment_notifications, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language, timezone, digest_send_hour, appointment_send_hour) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			args: [NAMESPACE_HOUSEHOLD_ID, categories ? JSON.stringify(categories) : null, categoryOptions ? JSON.stringify(categoryOptions) : JSON.stringify({}), stageCategories ? JSON.stringify(stageCategories) : null, digestFrequency ?? null, shareAnonymizedDaily ? 1 : 0, appointmentNotifications ? 1 : 0, feedGroupingMinutes ?? DEFAULT_FEED_GROUPING_MINUTES, breastTimerAutoStopMinutes ?? DEFAULT_BREAST_TIMER_AUTO_STOP_MINUTES, breastFeedDefaultOz ?? null, breastFeedDefaultBasis ?? null, breastFeedDefaultOzLeft ?? null, breastFeedDefaultOzRight ?? null, ocrLanguage ?? DEFAULT_OCR_LANGUAGE, timezone ?? null, digestSendHour ?? null, appointmentSendHour ?? null],
 		});
 	} else {
 		const cur = settingsShape(existing.rows[0]);
@@ -1193,6 +1202,9 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 		const nextBreastFeedDefaultBasis = breastFeedDefaultBasis !== undefined ? breastFeedDefaultBasis : cur.breastFeedDefaultBasis;
 		const nextBreastFeedDefaultOzLeft = breastFeedDefaultOzLeft !== undefined ? breastFeedDefaultOzLeft : cur.breastFeedDefaultOzLeft;
 		const nextBreastFeedDefaultOzRight = breastFeedDefaultOzRight !== undefined ? breastFeedDefaultOzRight : cur.breastFeedDefaultOzRight;
+		// The default document language (issue #99): omitted keeps the current
+		// code. Not nullable — English is always available — so a `??` is safe.
+		const nextOcrLanguage = ocrLanguage !== undefined ? ocrLanguage : cur.ocrLanguage;
 		// `timezone` is tri-state: omitted keeps the current value, `null` clears
 		// the preference, a name sets it. `!== undefined` is what keeps those
 		// apart — a `??` here would make clearing impossible.
@@ -1203,13 +1215,13 @@ async function handleUpdateSettings(c: Context<AuthEnv>) {
 		const nextDigestSendHour = digestSendHour !== undefined ? digestSendHour : cur.digestSendHour;
 		const nextAppointmentSendHour = appointmentSendHour !== undefined ? appointmentSendHour : cur.appointmentSendHour;
 		await db.execute({
-			sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, appointment_notifications = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ?, breast_feed_default_oz = ?, breast_feed_default_basis = ?, breast_feed_default_oz_left = ?, breast_feed_default_oz_right = ?, timezone = ?, digest_send_hour = ?, appointment_send_hour = ?, updated_at = ? WHERE family_id = ?',
-			args: [nextCategories ? JSON.stringify(nextCategories) : null, JSON.stringify(nextOptions ?? {}), nextStageCategories ? JSON.stringify(nextStageCategories) : null, nextDigest, nextShare ? 1 : 0, nextAppointmentNotifications ? 1 : 0, nextFeedGroupingMinutes, nextBreastTimerAutoStopMinutes, nextBreastFeedDefaultOz ?? null, nextBreastFeedDefaultBasis ?? null, nextBreastFeedDefaultOzLeft ?? null, nextBreastFeedDefaultOzRight ?? null, nextTimezone, nextDigestSendHour, nextAppointmentSendHour, isoNow(), NAMESPACE_HOUSEHOLD_ID],
+			sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, appointment_notifications = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ?, breast_feed_default_oz = ?, breast_feed_default_basis = ?, breast_feed_default_oz_left = ?, breast_feed_default_oz_right = ?, ocr_language = ?, timezone = ?, digest_send_hour = ?, appointment_send_hour = ?, updated_at = ? WHERE family_id = ?',
+			args: [nextCategories ? JSON.stringify(nextCategories) : null, JSON.stringify(nextOptions ?? {}), nextStageCategories ? JSON.stringify(nextStageCategories) : null, nextDigest, nextShare ? 1 : 0, nextAppointmentNotifications ? 1 : 0, nextFeedGroupingMinutes, nextBreastTimerAutoStopMinutes, nextBreastFeedDefaultOz ?? null, nextBreastFeedDefaultBasis ?? null, nextBreastFeedDefaultOzLeft ?? null, nextBreastFeedDefaultOzRight ?? null, nextOcrLanguage, nextTimezone, nextDigestSendHour, nextAppointmentSendHour, isoNow(), NAMESPACE_HOUSEHOLD_ID],
 		});
 	}
 
 	const fres = await db.execute({
-		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
+		sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language, timezone, digest_send_hour, appointment_send_hour FROM family_settings WHERE family_id = ?',
 		args: [NAMESPACE_HOUSEHOLD_ID],
 	});
 	return c.json({ message: 'Settings updated', settings: settingsShape(fres.rows[0]), anonymizedPreview: await buildAnonymizedDailyPreview(db) });
@@ -1288,7 +1300,7 @@ async function handleExportFamily(c: Context<AuthEnv>) {
 	// local send hours are display/routing preferences, not records, and the
 	// export deliberately does not carry them. The breast-feed estimate
 	// (issue #100) is a family preference like feed grouping, so it travels too.
-	const familySettingsRow = (await db.execute({ sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] })).rows[0];
+	const familySettingsRow = (await db.execute({ sql: 'SELECT categories, category_options, share_anonymized_daily, stage_categories, digest_frequency, digest_sent_at, appointment_notifications, appointment_notifications_sent_at, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] })).rows[0];
 	const invitations = (await db.execute({
 		sql: 'SELECT email, status, created_at FROM family_invitations WHERE family_id = ? ORDER BY created_at',
 		args: [NAMESPACE_HOUSEHOLD_ID],
@@ -1303,6 +1315,8 @@ async function handleExportFamily(c: Context<AuthEnv>) {
 		breastFeedDefaultBasis: familySettingsRow.breast_feed_default_basis ? String(familySettingsRow.breast_feed_default_basis) : null,
 		breastFeedDefaultOzLeft: familySettingsRow.breast_feed_default_oz_left == null ? null : Number(familySettingsRow.breast_feed_default_oz_left),
 		breastFeedDefaultOzRight: familySettingsRow.breast_feed_default_oz_right == null ? null : Number(familySettingsRow.breast_feed_default_oz_right),
+		// The default document language travels with the backup (issue #99).
+		ocrLanguage: isSupportedOcrLanguage(familySettingsRow.ocr_language) ? String(familySettingsRow.ocr_language) : DEFAULT_OCR_LANGUAGE,
 	} : null;
 	exportData.invitations = invitations.map((r) => ({ email: r?.email, status: r?.status, createdAt: r?.created_at }));
 	return c.json(exportData);
@@ -1449,11 +1463,15 @@ await db.execute({ sql: `INSERT INTO feedings (subject_id, start_time, end_time,
 		const estBasis = body.settings.breastFeedDefaultBasis ?? null;
 		const estLeft = body.settings.breastFeedDefaultOzLeft ?? null;
 		const estRight = body.settings.breastFeedDefaultOzRight ?? null;
+		// The default document language is a family preference like the rest, so
+		// a restored family keeps it; a backup without the key restores English
+		// (issue #99).
+		const ocrLang = isSupportedOcrLanguage(body.settings.ocrLanguage) ? body.settings.ocrLanguage : DEFAULT_OCR_LANGUAGE;
 		const existingSettings = await db.execute({ sql: 'SELECT family_id FROM family_settings WHERE family_id = ?', args: [NAMESPACE_HOUSEHOLD_ID] });
 		if (existingSettings.rows.length === 0) {
-			await db.execute({ sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', args: [NAMESPACE_HOUSEHOLD_ID, cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop, estOz, estBasis, estLeft, estRight] });
+			await db.execute({ sql: 'INSERT INTO family_settings (family_id, categories, category_options, stage_categories, digest_frequency, share_anonymized_daily, feed_grouping_minutes, breast_timer_auto_stop_minutes, breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right, ocr_language) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', args: [NAMESPACE_HOUSEHOLD_ID, cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop, estOz, estBasis, estLeft, estRight, ocrLang] });
 		} else {
-			await db.execute({ sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ?, breast_feed_default_oz = ?, breast_feed_default_basis = ?, breast_feed_default_oz_left = ?, breast_feed_default_oz_right = ? WHERE family_id = ?', args: [cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop, estOz, estBasis, estLeft, estRight, NAMESPACE_HOUSEHOLD_ID] });
+			await db.execute({ sql: 'UPDATE family_settings SET categories = ?, category_options = ?, stage_categories = ?, digest_frequency = ?, share_anonymized_daily = ?, feed_grouping_minutes = ?, breast_timer_auto_stop_minutes = ?, breast_feed_default_oz = ?, breast_feed_default_basis = ?, breast_feed_default_oz_left = ?, breast_feed_default_oz_right = ?, ocr_language = ? WHERE family_id = ?', args: [cats ? JSON.stringify(cats) : null, JSON.stringify(opts), stages ? JSON.stringify(stages) : null, digest, share, grouping, autoStop, estOz, estBasis, estLeft, estRight, ocrLang, NAMESPACE_HOUSEHOLD_ID] });
 		}
 	}
 

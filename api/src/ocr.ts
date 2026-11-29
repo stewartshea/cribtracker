@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateSync, unzipSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
+import { resolveOcrLanguage } from './ocr-languages';
 
 export type OcrStatus = 'done' | 'empty' | 'unavailable' | 'failed';
 
@@ -38,6 +39,13 @@ export interface OcrInput {
 	buffer: Buffer;
 	contentType: string;
 	filename: string | null;
+	/**
+	 * The Tesseract language code to read with (issue #99). Optional: an absent
+	 * or unsupported code is resolved to `eng` here rather than rejected, so the
+	 * never-fail contract is kept even for a caller that skipped validation.
+	 * The route boundary is where an unknown code is a 400.
+	 */
+	language?: string | null;
 }
 
 export type OcrExtractor = (input: OcrInput) => Promise<OcrResult>;
@@ -135,17 +143,21 @@ async function extract(input: OcrInput): Promise<OcrResult> {
 	// 'unavailable'. The claimed type is only consulted after the magic bytes.
 	const contentType = sniffContentType(buffer, input.contentType, input.filename).toLowerCase();
 	const filename = (input.filename ?? '').toLowerCase();
+	// An unknown or absent code falls back to the default here rather than
+	// throwing: the routes reject an unknown code with a 400, but the module's
+	// own contract is that extraction never fails an upload.
+	const language = resolveOcrLanguage(input.language);
 
 	if (contentType.startsWith('text/') || filename.endsWith('.txt')) {
 		return fromText(buffer.toString('utf8'));
 	}
 
 	if (contentType === 'application/pdf' || filename.endsWith('.pdf')) {
-		return extractPdf(buffer);
+		return extractPdf(buffer, language);
 	}
 
 	if (contentType.startsWith('image/')) {
-		return extractImage(buffer, imageExtension(contentType));
+		return extractImage(buffer, imageExtension(contentType), language);
 	}
 
 	return { status: 'unavailable', text: null };
@@ -452,7 +464,7 @@ export function parseReceiptHints(input: {
 // PDF
 // ---------------------------------------------------------------------------
 
-async function extractPdf(buffer: Buffer): Promise<OcrResult> {
+async function extractPdf(buffer: Buffer, language: string): Promise<OcrResult> {
 	// A real PDF starts with the magic comment. A file that carries PDF
 	// metadata but does not (a fixture, or a plain-text export renamed .pdf) is
 	// read as text instead — which is the honest, useful answer.
@@ -471,8 +483,12 @@ async function extractPdf(buffer: Buffer): Promise<OcrResult> {
 	if (viaStreams) return { status: 'done', text: viaStreams };
 
 	// 3. Rasterize the first pages and OCR them — the scanned-receipt path.
-	const viaRaster = normalizeText(await ocrPdfPages(buffer));
+	const raster = await ocrPdfPages(buffer, language);
+	const viaRaster = normalizeText(raster.text);
 	if (viaRaster) return { status: 'done', text: viaRaster };
+	// The page had no text and tesseract could not load the chosen language's
+	// data: that is "could not run", not an honest empty scan (issue #99).
+	if (raster.languageMissing) return { status: 'unavailable', text: null };
 
 	return { status: 'empty', text: null };
 }
@@ -686,7 +702,7 @@ function decodeEscape(content: string, i: number): [string, number] {
  * an itemized invoice and a payment slip), and capping too low silently drops
  * the page that carries the total.
  */
-async function ocrPdfPages(buffer: Buffer): Promise<string> {
+async function ocrPdfPages(buffer: Buffer, language: string): Promise<{ text: string; languageMissing: boolean }> {
 	const dir = join(tmpdir(), `nido-ocr-${randomBytes(8).toString('hex')}`);
 	const pdfPath = join(dir, 'input.pdf');
 	const prefix = join(dir, 'page');
@@ -694,22 +710,26 @@ async function ocrPdfPages(buffer: Buffer): Promise<string> {
 		await fs.mkdir(dir, { recursive: true });
 		await fs.writeFile(pdfPath, buffer);
 		const raster = await run('pdftoppm', ['-png', '-r', '150', '-f', '1', '-l', '10', pdfPath, prefix], { timeout: 30_000 });
-		if (!raster.ok) return '';
+		if (!raster.ok) return { text: '', languageMissing: false };
 		const files = (await fs.readdir(dir)).filter((name) => name.startsWith('page') && name.endsWith('.png')).sort();
 		const texts: string[] = [];
+		let languageMissing = false;
 		for (const file of files) {
 			const pngPath = join(dir, file);
 			// `--psm 3` reads the page as a whole; `--psm 6` is the fallback that
 			// recovers a table row touching a divider. Merge the two per page.
-			const psm3 = await run('tesseract', [pngPath, 'stdout', '-l', 'eng', '--psm', '3'], { timeout: 15_000 });
-			if (!psm3.ok) continue;
-			const psm6 = await run('tesseract', [pngPath, 'stdout', '-l', 'eng', '--psm', '6'], { timeout: 15_000 });
+			const psm3 = await run('tesseract', [pngPath, 'stdout', '-l', language, '--psm', '3'], { timeout: 15_000 });
+			if (!psm3.ok) {
+				if (isLanguageDataMissing(psm3.stderr)) languageMissing = true;
+				continue;
+			}
+			const psm6 = await run('tesseract', [pngPath, 'stdout', '-l', language, '--psm', '6'], { timeout: 15_000 });
 			const merged = psm6.ok ? mergeOcrPasses(psm3.stdout, psm6.stdout) : psm3.stdout;
 			if (merged.trim()) texts.push(merged);
 		}
-		return texts.join('\n');
+		return { text: texts.join('\n'), languageMissing };
 	} catch {
-		return '';
+		return { text: '', languageMissing: false };
 	} finally {
 		await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
 	}
@@ -719,12 +739,13 @@ async function ocrPdfPages(buffer: Buffer): Promise<string> {
 // Images
 // ---------------------------------------------------------------------------
 
-async function extractImage(buffer: Buffer, extension = 'png'): Promise<OcrResult> {
+async function extractImage(buffer: Buffer, extension = 'png', language = 'eng'): Promise<OcrResult> {
 	const embedded = isPng(buffer) ? normalizeText(extractPngTextChunks(buffer)) : '';
-	const tesseract = await runTesseract(buffer, extension);
+	const tesseract = await runTesseract(buffer, extension, language);
 
-	// tesseract not installed — an embedded chunk is still a real answer.
-	if (!tesseract.ok && tesseract.missing) {
+	// tesseract not installed, or it cannot load the chosen language's data —
+	// either way it did not run, so an embedded chunk is still a real answer.
+	if (!tesseract.ok && (tesseract.missing || tesseract.languageMissing)) {
 		return embedded ? { status: 'done', text: embedded } : { status: 'unavailable', text: null };
 	}
 	// tesseract ran but failed — an honest failure, not a fake success.
@@ -739,26 +760,48 @@ async function extractImage(buffer: Buffer, extension = 'png'): Promise<OcrResul
 
 type RunResult =
 	| { ok: true; stdout: string }
-	| { ok: false; missing: boolean };
+	| { ok: false; missing: boolean; languageMissing: boolean };
 
-function runTesseract(buffer: Buffer, extension = 'png'): Promise<RunResult> {
+function runTesseract(buffer: Buffer, extension = 'png', language = 'eng'): Promise<RunResult> {
 	return (async () => {
 		const file = join(tmpdir(), `nido-ocr-${randomBytes(8).toString('hex')}.${extension}`);
 		try {
 			await fs.writeFile(file, buffer);
-			const psm3 = await run('tesseract', [file, 'stdout', '-l', 'eng', '--psm', '3'], { timeout: 15_000 });
-			if (!psm3.ok) return { ok: false, missing: psm3.missing };
+			const psm3 = await run('tesseract', [file, 'stdout', '-l', language, '--psm', '3'], { timeout: 15_000 });
+			if (!psm3.ok) {
+				return { ok: false, missing: psm3.missing, languageMissing: isLanguageDataMissing(psm3.stderr) };
+			}
 			// The second pass is a supplement, never a reason to fail: if it does
 			// not run, the primary text is still a good answer.
-			const psm6 = await run('tesseract', [file, 'stdout', '-l', 'eng', '--psm', '6'], { timeout: 15_000 });
+			const psm6 = await run('tesseract', [file, 'stdout', '-l', language, '--psm', '6'], { timeout: 15_000 });
 			const merged = psm6.ok ? mergeOcrPasses(psm3.stdout, psm6.stdout) : psm3.stdout;
 			return { ok: true, stdout: merged };
 		} catch {
-			return { ok: false, missing: false };
+			return { ok: false, missing: false, languageMissing: false };
 		} finally {
 			await fs.rm(file, { force: true }).catch(() => {});
 		}
 	})();
+}
+
+/**
+ * Did tesseract refuse to run because the language's traineddata is not
+ * installed? That is a different answer from "it ran and could not read the
+ * image" (issue #99): a self-hoster who has not installed `fra` should see
+ * "could not run", not a failure that implies the scan itself was the problem.
+ *
+ * Tesseract's own wording has changed across versions ("Failed loading
+ * language", "Error opening data file", "Tesseract couldn't load any
+ * languages"), so several phrases are matched rather than one exact string.
+ */
+function isLanguageDataMissing(stderr: string): boolean {
+	const text = String(stderr ?? '');
+	return (
+		/failed\s+loading\s+language/i.test(text) ||
+		/error\s+opening\s+data\s+file/i.test(text) ||
+		/couldn'?t\s+load\s+any\s+languages/i.test(text) ||
+		/tessdata_prefix/i.test(text)
+	);
 }
 
 // ---------------------------------------------------------------------------
@@ -889,13 +932,17 @@ function crc32(bytes: Buffer): number {
 interface ExecOutcome {
 	ok: boolean;
 	stdout: string;
+	/** The binary's own diagnostics, read for the missing-language case. */
+	stderr: string;
 	missing: boolean;
 }
 
 /**
  * Run a binary, feeding it `input` on stdin when given. Never rejects: a
  * missing binary is reported as `missing`, which is what lets the caller tell
- * "not installed" (unavailable) apart from "ran and failed" (failed).
+ * "not installed" (unavailable) apart from "ran and failed" (failed). stderr
+ * rides along so a non-zero exit can be classified: tesseract refusing to
+ * load a language's data is "could not run", not a failed scan.
  */
 function run(
 	command: string,
@@ -916,16 +963,21 @@ function run(
 					// longer than a single-threaded run.
 					env: { ...process.env, OMP_THREAD_LIMIT: '1' },
 				},
-				(err, stdout) => {
+				(err, stdout, stderr) => {
 					if (err) {
-						resolve({ ok: false, stdout: String(stdout ?? ''), missing: (err as NodeJS.ErrnoException).code === 'ENOENT' });
+						resolve({
+							ok: false,
+							stdout: String(stdout ?? ''),
+							stderr: String(stderr ?? ''),
+							missing: (err as NodeJS.ErrnoException).code === 'ENOENT',
+						});
 					} else {
-						resolve({ ok: true, stdout: String(stdout ?? ''), missing: false });
+						resolve({ ok: true, stdout: String(stdout ?? ''), stderr: String(stderr ?? ''), missing: false });
 					}
 				},
 			);
 		} catch (err) {
-			resolve({ ok: false, stdout: '', missing: (err as NodeJS.ErrnoException)?.code === 'ENOENT' });
+			resolve({ ok: false, stdout: '', stderr: '', missing: (err as NodeJS.ErrnoException)?.code === 'ENOENT' });
 			return;
 		}
 		if (options.input && child.stdin) {
