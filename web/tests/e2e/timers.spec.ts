@@ -114,6 +114,6 @@ test('timer: a timer running for hours is not discarded as stale', async ({ page
 test('sign out after the timer suite', async ({ page }) => {
 	await page.goto('/family');
 	await page.getByRole('button', { name: FIRST_NAME[0], exact: true }).click();
-	await page.getByRole('button', { name: 'Sign Out' }).click();
+	await page.getByRole('banner').getByRole('button', { name: 'Sign Out' }).click();
 	await page.waitForURL('**/login');
 });
