@@ -10,7 +10,7 @@ forever with no account — or use [My Nido](https://my.nido-app.ca), the hosted
 version, which is also free and runs in Canada. Both are the same Apache-2.0
 codebase with the same features.
 
-[Join us on Discord](https://discord.gg/yxWQFjZjy) to ask questions, share feedback,
+[Join us on Discord](https://discord.gg/3jHqNgrxWF) to ask questions, share feedback,
 or follow development.
 
 <!-- prettier-ignore -->

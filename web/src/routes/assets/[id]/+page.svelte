@@ -6,13 +6,18 @@
 	import { assetsAPI } from '$lib/api/assets';
 	import { inventoryAPI } from '$lib/api/inventory';
 	import { authActions } from '$lib/stores/authStore';
+	import { notify, fail } from '$lib/stores/feedback';
 	import type {
-		AssetCare, AttachmentMeta, ConditionState, InventoryItem, MaintenanceEntry, Meter, MeterKind, Schedule,
+		AssetCare, AssetCategoryId, AttachmentMeta, ConditionState, InventoryItem, MaintenanceEntry, Meter, MeterKind, Schedule,
 	} from '$lib/api/types';
+	import { assetKpis } from '$lib/assets/view';
 	import ScheduleForm from '$lib/components/logging/ScheduleForm.svelte';
 	import MaintenanceForm from '$lib/components/logging/MaintenanceForm.svelte';
 	import AttachmentGallery from '$lib/components/logging/AttachmentGallery.svelte';
+	import AssetForm from '$lib/components/logging/AssetForm.svelte';
 	import AssetPicture from '$lib/components/AssetPicture.svelte';
+	import FeedbackToasts from '$lib/components/FeedbackToasts.svelte';
+	import { Copy, ExternalLink } from 'lucide-svelte';
 
 	// The asset page — where the care loop actually lives (HOME modules 2–4,
 	// issues #66–#68).
@@ -28,17 +33,29 @@
 	let inventory: InventoryItem[] = [];
 	let loaded = false;
 	let error = '';
-	let notice = '';
+
+	// The category vocabulary, served by the API; the fallback keeps badges
+	// legible before the fetch lands.
+	let categories: { id: AssetCategoryId; label: string }[] = [
+		{ id: 'vehicle', label: 'Vehicle' }, { id: 'appliance', label: 'Appliance' },
+		{ id: 'hvac', label: 'Heating & cooling' }, { id: 'structure', label: 'Structures & improvements' },
+		{ id: 'outdoor', label: 'Yard & outdoor' }, { id: 'other', label: 'Other' },
+	];
 
 	// Forms
+	let showAssetForm = false;
 	let showScheduleForm = false;
 	let editingSchedule: Schedule | null = null;
 	let showEntryForm = false;
 	let entrySchedule: Schedule | null = null;
 	let editingEntry: MaintenanceEntry | null = null;
-	// The form lives in the History section, so an action in "Needs attention"
-	// or the schedule list has to bring it into view when it opens.
+	// The entry form lives in History, so an action elsewhere (the hero button,
+	// "Needs attention", a schedule) has to bring it into view when it opens.
 	let entryFormEl: HTMLDivElement | null = null;
+	// The receipt uploader lives in the hero action row; the button that opens
+	// it lives beside it. Kept out of data-testid="asset-detail" so the only
+	// file input inside that region is the cover photo.
+	let receiptInputEl: HTMLInputElement | null = null;
 	let uploadingReceipt = false;
 	let showMeterForm = false;
 	let readingMeterId: number | null = null;
@@ -49,10 +66,12 @@
 	let meterLabel = '';
 	let skipReasons: Record<number, string> = {};
 	let showArchivedSchedules = false;
-	let pictureError = '';
 	// History search (HOME #69): filters the log and pulls a receipt's
 	// extracted text up next to its scan, so a bad OCR read is visible.
 	let historyQuery = '';
+	// Progressive disclosure: ten entries by default, all of them once asked
+	// for — or while a search is active.
+	let showAllEntries = false;
 
 	$: homeName = (id: number | null) => (id === null ? '' : homes.find((h) => h.id === id)?.name ?? '');
 	$: activeSchedules = care?.schedules.filter((s) => s.archivedAt === null) ?? [];
@@ -79,6 +98,11 @@
 			return historyTokens.every((t) => hay.includes(t));
 		})
 		: (care?.entries ?? []);
+	$: visibleEntries = historyActive || showAllEntries ? filteredEntries : filteredEntries.slice(0, 10);
+
+	function categoryLabel(id: AssetCategoryId): string {
+		return categories.find((c) => c.id === id)?.label ?? id;
+	}
 
 	function formatMoney(cents: number | null): string {
 		if (cents === null || cents === undefined) return '—';
@@ -90,9 +114,9 @@
 	}
 
 	function badgeClass(state: ConditionState): string {
-		if (state === 'overdue') return 'border-danger text-danger-text';
-		if (state === 'due') return 'border-accent text-accent';
-		return 'border-line text-ink-soft';
+		if (state === 'overdue') return 'bg-danger text-danger-text border-danger-line';
+		if (state === 'due') return 'bg-accent-soft text-ink border-accent';
+		return 'bg-ok text-ok-text border-ok-line';
 	}
 
 	function stateLabel(state: ConditionState): string {
@@ -149,32 +173,73 @@
 	}
 
 	async function load() {
-		error = '';
 		try {
 			const res = await assetsAPI.care(assetId);
 			care = res.data;
+			error = '';
 			readingDate = res.data.today;
 		} catch (e: any) {
-			if (e?.response?.status === 401) await goto('/login');
-			else if (e?.response?.status === 404) error = 'That asset is not here.';
-			else error = e?.response?.data?.error || 'Could not load this asset.';
+			if (e?.response?.status === 401) {
+				await goto('/login');
+			} else if (care) {
+				// A refresh after a mutation: keep the page up and toast.
+				fail(e?.response?.data?.error || 'Could not refresh this asset.');
+			} else {
+				error = e?.response?.status === 404 ? 'That asset is not here.' : (e?.response?.data?.error || 'Could not load this asset.');
+			}
 		} finally {
 			loaded = true;
+		}
+	}
+
+	function onAssetSaved() {
+		showAssetForm = false;
+		notify('Asset saved.');
+		load();
+	}
+
+	async function archiveAsset(asset: AssetCare['asset']) {
+		try {
+			await assetsAPI.archive(asset.id);
+			notify(`${asset.name} archived — its history stays.`);
+			await load();
+		} catch (e: any) {
+			fail(e?.response?.data?.error || 'Could not archive this asset.');
+		}
+	}
+
+	async function unarchiveAsset(asset: AssetCare['asset']) {
+		try {
+			await assetsAPI.unarchive(asset.id);
+			notify(`${asset.name} is back.`);
+			await load();
+		} catch (e: any) {
+			fail(e?.response?.data?.error || 'Could not unarchive this asset.');
+		}
+	}
+
+	async function copySerial(serial: string) {
+		try {
+			await navigator.clipboard.writeText(serial);
+			notify('Serial copied.');
+		} catch {
+			fail('Could not copy the serial.');
 		}
 	}
 
 	function onScheduleSaved() {
 		showScheduleForm = false;
 		editingSchedule = null;
-		notice = '';
+		notify('Schedule saved.');
 		load();
 	}
 
 	function onEntrySaved() {
-		notice = editingEntry ? 'Saved.' : 'Logged.';
+		const wasEditing = !!editingEntry;
 		showEntryForm = false;
 		entrySchedule = null;
 		editingEntry = null;
+		notify(wasEditing ? 'Entry saved.' : 'Logged.');
 		load();
 	}
 
@@ -184,25 +249,19 @@
 		entryFormEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
+	/** The hero "+ Log maintenance": a blank entry, opened in place in History. */
+	function openEntryForm() {
+		entrySchedule = null;
+		editingEntry = null;
+		showEntryForm = true;
+		revealEntryForm();
+	}
+
 	function logIt(schedule: Schedule) {
 		entrySchedule = schedule;
 		editingEntry = null;
 		showEntryForm = true;
 		showScheduleForm = false;
-		revealEntryForm();
-	}
-
-	/** "+ Log maintenance" — a blank entry, opened in place in History. */
-	function toggleEntryForm() {
-		if (showEntryForm) {
-			showEntryForm = false;
-			entrySchedule = null;
-			editingEntry = null;
-			return;
-		}
-		entrySchedule = null;
-		editingEntry = null;
-		showEntryForm = true;
 		revealEntryForm();
 	}
 
@@ -217,19 +276,20 @@
 	async function archiveSchedule(schedule: Schedule) {
 		try {
 			await assetsAPI.archiveSchedule(schedule.id);
-			notice = `${schedule.task} archived — its history stays.`;
+			notify(`${schedule.task} archived — its history stays.`);
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not archive the schedule.';
+			fail(e?.response?.data?.error || 'Could not archive the schedule.');
 		}
 	}
 
 	async function unarchiveSchedule(schedule: Schedule) {
 		try {
 			await assetsAPI.unarchiveSchedule(schedule.id);
+			notify('Schedule restored.');
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not unarchive the schedule.';
+			fail(e?.response?.data?.error || 'Could not unarchive the schedule.');
 		}
 	}
 
@@ -240,9 +300,10 @@
 		try {
 			await assetsAPI.skipSeason(schedule.id, window.start, skipReasons[schedule.id]?.trim() || null);
 			skipReasons[schedule.id] = '';
+			notify('Marked as not this season.');
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not skip this season.';
+			fail(e?.response?.data?.error || 'Could not skip this season.');
 		}
 	}
 
@@ -252,12 +313,11 @@
 		const file = input.files?.[0];
 		input.value = '';
 		if (!file) return;
-		pictureError = '';
 		try {
 			await assetsAPI.uploadPicture(assetId, file);
 			await load();
 		} catch (e: any) {
-			pictureError = e?.response?.data?.error || 'Could not upload that photo.';
+			fail(e?.response?.data?.error || 'Could not upload that photo.');
 		}
 	}
 
@@ -280,49 +340,47 @@
 			files.push(new File([buf], raw.name || 'receipt.jpg', { type: raw.type || 'image/jpeg' }));
 		}
 		uploadingReceipt = true;
-		error = '';
 		try {
 			const res = await assetsAPI.logMaintenanceFromReceipt(assetId, files);
 			await load();
 			editingEntry = res.data.entry;
 			entrySchedule = null;
 			showEntryForm = true;
-			notice = `Logged "${res.data.entry.task}" from ${files.length} receipt ${files.length === 1 ? 'file' : 'pages'}. Review or edit details below.`;
+			notify(`Logged "${res.data.entry.task}" from ${files.length} receipt ${files.length === 1 ? 'file' : 'pages'}. Review or edit details below.`);
 			revealEntryForm();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not read that receipt.';
+			fail(e?.response?.data?.error || 'Could not read that receipt.');
 		} finally {
 			uploadingReceipt = false;
 		}
 	}
 
 	async function addMeter() {
-		error = '';
 		try {
 			await assetsAPI.addMeter(assetId, { kind: meterKind, unit: meterUnit.trim(), label: meterLabel.trim() || null });
 			showMeterForm = false;
 			meterLabel = '';
+			notify('Meter added.');
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not add the meter.';
+			fail(e?.response?.data?.error || 'Could not add the meter.');
 		}
 	}
 
 	async function addReading(meter: Meter) {
-		error = '';
 		const value = Number(readingValue);
 		if (!Number.isFinite(value) || value < 0) {
-			error = 'A reading must be a number.';
+			fail('A reading must be a number.');
 			return;
 		}
 		try {
 			await assetsAPI.addReading(meter.id, { value, recordedAt: readingDate || undefined });
 			readingMeterId = null;
 			readingValue = '';
-			notice = 'Reading saved.';
+			notify('Reading saved.');
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not save the reading.';
+			fail(e?.response?.data?.error || 'Could not save the reading.');
 		}
 	}
 
@@ -330,10 +388,10 @@
 		if (!window.confirm(`Delete "${entry.task}"? Stock it used goes back.`)) return;
 		try {
 			await assetsAPI.deleteEntry(entry.id);
-			notice = 'Entry deleted.';
+			notify('Entry deleted.');
 			await load();
 		} catch (e: any) {
-			error = e?.response?.data?.error || 'Could not delete the entry.';
+			fail(e?.response?.data?.error || 'Could not delete the entry.');
 		}
 	}
 
@@ -363,6 +421,7 @@
 				});
 			}
 		}).catch(() => {});
+		assetsAPI.categories().then((r) => { categories = r.data.categories; }).catch(() => {});
 		const familyId = currentFamilyId();
 		if (familyId) {
 			familiesAPI.homes(familyId).then((r) => { homes = r.data.homes ?? []; }).catch(() => {});
@@ -373,54 +432,89 @@
 
 <svelte:head><title>Asset · Nido</title></svelte:head>
 
-<div class="max-w-3xl mx-auto px-4 py-4 md:py-6">
-	<button type="button" on:click={() => goto('/assets')} class="mb-2 text-ink-soft hover:text-ink text-sm font-semibold">&larr; All assets</button>
+<FeedbackToasts />
 
-	{#if error}<p class="text-sm text-danger-text mb-3">{error}</p>{/if}
-	{#if notice}<p class="text-sm text-ink-soft mb-3" role="status">{notice}</p>{/if}
+<div class="max-w-5xl mx-auto px-4 py-4 md:py-6">
+	<button type="button" on:click={() => goto('/assets')} class="mb-3 h-9 inline-flex items-center text-ink-soft hover:text-ink text-sm font-semibold">&larr; All assets</button>
 
-	{#if loaded && care}
+	{#if loaded && error && !care}
+		<div class="bg-surface border border-line-soft rounded-xl p-6 text-center" data-testid="asset-error">
+			<p class="text-ink font-semibold">{error}</p>
+			<button type="button" class="h-9 mt-3 px-3 rounded-md border border-line text-ink-soft hover:text-ink text-sm" on:click={() => goto('/assets')}>Back to assets</button>
+		</div>
+	{:else if loaded && care}
 		{@const asset = care.asset}
-		<header class="mb-4 flex items-start gap-3" data-testid="asset-detail">
-			{#if asset.picture}
-				<AssetPicture assetId={asset.id} picture={asset.picture} alt={asset.name} size="w-20 h-20" />
-			{:else}
-				<div class="w-20 h-20 shrink-0 rounded-md border border-dashed border-line flex items-center justify-center text-xs text-ink-soft">No photo</div>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h1 class="text-2xl font-display font-semibold text-ink">{asset.name}</h1>
-				<p class="text-sm text-ink-soft mt-1">
-					{[asset.identity.manufacturer, asset.identity.model, asset.identity.modelYear].filter(Boolean).join(' ') || 'No identity yet'}
-					{#if asset.homeId !== null && homeName(asset.homeId)} · at {homeName(asset.homeId)}{/if}
-				</p>
-				{#if asset.notes}<p class="text-sm text-ink-soft mt-2 whitespace-pre-wrap">{asset.notes}</p>{/if}
-				<label class="inline-block mt-2 text-sm underline text-accent cursor-pointer">
-					{asset.picture ? 'Change photo' : 'Add a photo'}
-					<input type="file" accept="image/*" class="sr-only" on:change={onPictureChosen} />
-				</label>
-				{#if pictureError}<p class="text-xs text-danger-text mt-1">{pictureError}</p>{/if}
-			</div>
-		</header>
+		{@const kpis = assetKpis(care)}
+		{@const hasSpecs = !!(asset.identity.manufacturer || asset.identity.model || asset.identity.modelYear || asset.identity.serial || asset.acquiredAt || asset.purchasePrice !== null || asset.notes)}
 
-		<div class="mb-6">
-			{#if asset.manualUrl}
-				<p class="mb-2 text-sm">
-					<a href={asset.manualUrl} target="_blank" rel="noopener noreferrer" class="underline text-accent font-semibold">Manual ↗</a>
-				</p>
-			{/if}
-			<AttachmentGallery
-				refType="asset"
-				refId={asset.id}
-				attachments={care.attachments.filter((a) => a.refType === 'asset' && a.id !== asset.picture)}
-				title="Photos, manuals & files"
-				accept="image/*,application/pdf"
-				on:change={load}
-			/>
+		<!-- Hero header card -->
+		<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4 md:p-5 mb-4">
+			<div class="flex flex-col sm:flex-row sm:items-start gap-4" data-testid="asset-detail">
+				<div class="shrink-0">
+					{#if asset.picture}
+						<AssetPicture assetId={asset.id} picture={asset.picture} alt={asset.name} size="w-20 h-20 sm:w-24 sm:h-24" />
+					{:else}
+						<div class="w-20 h-20 sm:w-24 sm:h-24 rounded-md border border-dashed border-line flex items-center justify-center text-xs text-ink-soft">No photo</div>
+					{/if}
+					<label class="mt-2 inline-flex h-9 items-center text-sm underline text-accent cursor-pointer">
+						{asset.picture ? 'Change photo' : 'Add a photo'}
+						<input type="file" accept="image/*" class="sr-only" on:change={onPictureChosen} />
+					</label>
+				</div>
+				<div class="min-w-0 flex-1">
+					<h1 class="font-display text-2xl font-semibold text-ink">{asset.name}</h1>
+					<p class="text-sm text-ink-soft mt-1">
+						{[asset.identity.manufacturer, asset.identity.model, asset.identity.modelYear].filter(Boolean).join(' ') || 'No identity yet'}
+					</p>
+					<div class="flex flex-wrap items-center gap-2 mt-2">
+						<span class="text-xs border border-line-soft rounded-full px-2 py-0.5 text-ink-soft">{categoryLabel(asset.category)}</span>
+						<span class="text-xs border border-line-soft rounded-full px-2 py-0.5 text-ink-soft">
+							{asset.homeId !== null && homeName(asset.homeId) ? `Lives at ${homeName(asset.homeId)}` : 'Family-wide'}
+						</span>
+						{#if asset.archivedAt}
+							<span class="text-xs border border-line rounded-full px-2 py-0.5 bg-surface2 text-ink-soft">Archived on {asset.archivedAt.slice(0, 10)}</span>
+						{/if}
+					</div>
+				</div>
+			</div>
+
+			<!-- Hero action row. Deliberately OUTSIDE data-testid="asset-detail":
+			     the receipt uploader below is a file input, and the detail e2e
+			     expects exactly one file input (the cover photo) inside that
+			     region. -->
+			<div class="flex flex-wrap items-center gap-2 mt-4">
+				<button type="button" class="h-11 px-4 rounded-md bg-primary text-on-primary text-sm font-semibold inline-flex items-center" on:click={openEntryForm}>+ Log maintenance</button>
+				<label class="h-11 px-4 rounded-md border border-line text-ink text-sm font-semibold inline-flex items-center cursor-pointer" data-testid="log-from-receipt-label">
+					{uploadingReceipt ? 'Reading receipt…' : '+ Log from receipt'}
+					<input
+						type="file"
+						accept="image/*,application/pdf"
+						multiple
+						class="sr-only"
+						data-testid="log-from-receipt-input"
+						disabled={uploadingReceipt}
+						on:change={onReceiptQuickUpload}
+					/>
+				</label>
+				<button type="button" class="h-9 px-3 rounded-md border border-line text-ink-soft hover:text-ink text-sm inline-flex items-center" on:click={() => (showAssetForm = !showAssetForm)}>{showAssetForm ? 'Close' : 'Edit'}</button>
+				{#if asset.archivedAt}
+					<button type="button" class="h-9 px-3 rounded-md border border-line text-ink-soft hover:text-ink text-sm inline-flex items-center" on:click={() => unarchiveAsset(asset)}>Unarchive</button>
+				{:else}
+					<button type="button" class="h-9 px-3 rounded-md border border-line text-ink-soft hover:text-ink text-sm inline-flex items-center" on:click={() => archiveAsset(asset)}>Archive</button>
+				{/if}
+			</div>
 		</div>
 
+		{#if showAssetForm}
+			<AssetForm editing={asset} {homes} on:save={onAssetSaved} on:cancel={() => (showAssetForm = false)} />
+		{/if}
+
+		<!-- Needs attention: immediately below the hero, only when there is
+		     something to act on. -->
 		{#if dueSchedules.length}
-			<div class="bg-surface border border-line rounded-xl shadow-card p-4 mb-4" data-testid="asset-due">
-				<h2 class="font-semibold text-ink mb-2">Needs attention</h2>
+			{@const anyOverdue = dueSchedules.some((s) => s.status.state === 'overdue')}
+			<div class="rounded-xl shadow-sm border p-4 mb-6 {anyOverdue ? 'bg-danger border-danger-line' : 'bg-accent-soft border-accent'}" data-testid="asset-due">
+				<h2 class="font-display font-semibold text-lg {anyOverdue ? 'text-danger-text' : 'text-ink'} mb-3">Needs attention</h2>
 				<ul class="grid gap-2">
 					{#each dueSchedules as schedule (schedule.id)}
 						<li class="flex items-start justify-between gap-3">
@@ -428,312 +522,440 @@
 								<p class="text-sm font-semibold text-ink">{schedule.task}</p>
 								<p class="text-xs text-ink-soft">{schedule.status.conditions.find((c) => c.state === schedule.status.state)?.detail ?? ''}</p>
 							</div>
-							<button type="button" class="text-sm underline text-accent shrink-0" on:click={() => logIt(schedule)}>Log it</button>
+							<button type="button" class="h-9 px-3 rounded-md border border-line bg-surface text-sm text-accent shrink-0" on:click={() => logIt(schedule)}>Log it</button>
 						</li>
 					{/each}
 				</ul>
 			</div>
 		{/if}
 
-		{#if showScheduleForm}
-			<ScheduleForm
-				{assetId}
-				meters={care.meters}
-				editing={editingSchedule}
-				on:save={onScheduleSaved}
-				on:cancel={() => { showScheduleForm = false; editingSchedule = null; }}
-			/>
-		{/if}
-
-		<!-- Meters -->
-		<section class="mb-6" data-testid="asset-meters">
-			<div class="flex items-center justify-between mb-2">
-				<h2 class="font-display font-semibold text-lg text-ink">Meters</h2>
-				<button type="button" class="text-sm underline text-accent" on:click={() => (showMeterForm = !showMeterForm)}>
-					{showMeterForm ? 'Cancel' : '+ Add a meter'}
-				</button>
+		<!-- At-a-glance KPI strip -->
+		<section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" data-testid="asset-summary">
+			<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4">
+				<p class="text-xs font-semibold text-ink-soft uppercase tracking-wide">Status</p>
+				<p class="font-display text-xl font-semibold text-ink mt-1">
+					{kpis.overdueCount > 0 ? `${kpis.overdueCount} overdue` : kpis.dueCount > 0 ? `${kpis.dueCount} due` : 'Up to date'}
+				</p>
+				<p class="text-xs text-ink-soft mt-1">{kpis.nextScheduleDetail ?? 'Nothing needs attention'}</p>
 			</div>
-
-			{#if showMeterForm}
-				<div class="bg-surface border border-line rounded-xl p-4 mb-3 grid gap-2 sm:grid-cols-3">
-					<label class="text-sm text-ink-soft">
-						Kind
-						<select
-							class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink"
-							bind:value={meterKind}
-							on:change={() => (meterUnit = meterKind === 'distance' ? 'km' : meterKind === 'time' ? 'h' : 'cycles')}
-						>
-							<option value="distance">Distance (odometer)</option>
-							<option value="time">Hours (run time)</option>
-							<option value="count">Count (cycles, loads)</option>
-						</select>
-					</label>
-					<label class="text-sm text-ink-soft">
-						Unit
-						{#if meterKind === 'distance'}
-							<select class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" bind:value={meterUnit}>
-								<option value="km">km</option>
-								<option value="mi">mi</option>
-							</select>
-						{:else if meterKind === 'time'}
-							<input class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" value="h" disabled />
-						{:else}
-							<input class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" bind:value={meterUnit} placeholder="cycles" />
-						{/if}
-					</label>
-					<label class="text-sm text-ink-soft">
-						Label (optional)
-						<input class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" bind:value={meterLabel} placeholder="Odometer" />
-					</label>
-					<div class="sm:col-span-3 flex justify-end">
-						<button type="button" class="px-4 py-2 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={addMeter}>Add meter</button>
-					</div>
-				</div>
-			{/if}
-
-			{#if care.meters.length === 0}
-				<p class="text-sm text-ink-soft">No meter yet. A car wants an odometer; a generator wants run hours.</p>
-			{:else}
-				<ul class="grid gap-3">
-					{#each care.meters as meter (meter.id)}
-						<li class="bg-surface border border-line-soft rounded-xl p-4" data-testid={`meter-${meter.id}`}>
-							<div class="flex items-start justify-between gap-3">
-								<div>
-									<p class="font-semibold text-ink">{meter.label || (meter.kind === 'distance' ? 'Odometer' : meter.kind === 'time' ? 'Run hours' : 'Counter')}</p>
-									<p class="text-sm text-ink-soft">
-										{#if meter.lastReading}
-											Last read <span class="text-ink">{formatNumber(meter.lastReading.value)} {meter.unit}</span> on {meter.lastReading.recordedAt}
-										{:else}
-											No readings yet
-										{/if}
-									</p>
-									{#if meter.estimate?.estimated}
-										<p class="text-xs text-ink-soft mt-1">≈ {formatNumber(meter.estimate.value)} {meter.unit} today (estimated)</p>
-									{/if}
-								</div>
-								<button type="button" class="text-sm underline text-accent shrink-0" on:click={() => { readingMeterId = readingMeterId === meter.id ? null : meter.id; readingValue = ''; }}>
-									{readingMeterId === meter.id ? 'Cancel' : 'Add reading'}
-								</button>
-							</div>
-							{#if readingMeterId === meter.id}
-								<div class="flex gap-2 mt-3 items-end">
-									<label class="text-sm text-ink-soft flex-1">
-										Reading ({meter.unit})
-										<input class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" bind:value={readingValue} inputmode="decimal" />
-									</label>
-									<label class="text-sm text-ink-soft">
-										Date
-										<input type="date" class="w-full mt-1 px-3 py-2 border border-line rounded-md bg-page text-ink" bind:value={readingDate} />
-									</label>
-									<button type="button" class="px-4 py-2 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={() => addReading(meter)}>Save</button>
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-
-		<!-- Seasonal checklist: derived, never stored -->
-		{#if seasonal.length}
-			<section class="mb-6" data-testid="asset-season">
-				<h2 class="font-display font-semibold text-lg text-ink mb-2">This season</h2>
-				<ul class="grid gap-3">
-					{#each seasonal as { schedule, season } (schedule.id)}
-						<li class="bg-surface border border-line-soft rounded-xl p-4">
-							<div class="flex items-start justify-between gap-3">
-								<div>
-									<p class="font-semibold text-ink">{schedule.task}</p>
-									<p class="text-sm text-ink-soft">{season.window.start} – {season.window.end}</p>
-								</div>
-								<span class="text-xs font-semibold border rounded-full px-2 py-0.5 shrink-0 {season.satisfied ? 'border-line text-ink-soft' : 'border-accent text-accent'}">
-									{season.satisfied ? (season.skipped ? 'Skipped' : 'Done') : season.state === 'open' ? 'Open' : season.state === 'closed' ? 'Missed' : 'Upcoming'}
-								</span>
-							</div>
-							{#if season.satisfied && season.entryAt}
-								<p class="text-xs text-ink-soft mt-2">Done {season.entryAt}</p>
-							{:else if season.satisfied && season.skipped}
-								<p class="text-xs text-ink-soft mt-2">Skipped{season.skipReason ? `: ${season.skipReason}` : ''}</p>
-							{:else if season.state !== 'upcoming'}
-								<div class="flex flex-wrap gap-2 mt-3 items-end">
-									<button type="button" class="text-sm underline text-accent" on:click={() => logIt(schedule)}>Mark done</button>
-									<input class="px-3 py-1.5 border border-line rounded-md bg-page text-ink text-sm" bind:value={skipReasons[schedule.id]} placeholder="Why not this season? (optional)" />
-									<button type="button" class="text-sm underline text-ink-soft hover:text-ink" on:click={() => skipSeason(schedule)}>Not this season</button>
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		<!-- Schedules -->
-		<section class="mb-6" data-testid="asset-schedules">
-			<div class="flex items-center justify-between mb-2">
-				<h2 class="font-display font-semibold text-lg text-ink">Schedules</h2>
-				<button type="button" class="text-sm underline text-accent" on:click={() => { editingSchedule = null; showScheduleForm = !showScheduleForm; }}>
-					{showScheduleForm ? 'Cancel' : '+ Add schedule'}
-				</button>
-			</div>
-
-			{#if activeSchedules.length === 0}
-				<p class="text-sm text-ink-soft">Nothing scheduled yet. Start with what the manual says: oil changes, filters, a seasonal swap.</p>
-			{:else}
-				<ul class="grid gap-3">
-					{#each activeSchedules as schedule (schedule.id)}
-						<li class="bg-surface border border-line-soft rounded-xl p-4" data-testid={`schedule-${schedule.id}`}>
-							<div class="flex items-start justify-between gap-3">
-								<div class="min-w-0">
-									<p class="font-semibold text-ink">{schedule.task}</p>
-									<p class="text-sm text-ink-soft">{conditionLine(schedule)}</p>
-									<p class="text-xs text-ink-soft mt-1">
-										{schedule.status.conditions.find((c) => c.state === schedule.status.state)?.detail ?? ''}
-									</p>
-								</div>
-								<span class="text-xs font-semibold border rounded-full px-2 py-0.5 shrink-0 {badgeClass(schedule.status.state)}">
-									{stateLabel(schedule.status.state)}
-								</span>
-							</div>
-							<div class="flex flex-wrap gap-3 mt-3 text-sm">
-								<button type="button" class="underline text-accent" on:click={() => logIt(schedule)}>Log it</button>
-								<button type="button" class="underline text-ink-soft hover:text-ink" on:click={() => { editingSchedule = schedule; showScheduleForm = true; }}>Edit</button>
-								<button type="button" class="underline text-ink-soft hover:text-ink" on:click={() => archiveSchedule(schedule)}>Archive</button>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-
-			{#if archivedSchedules.length}
-				<button type="button" class="mt-3 text-sm underline text-ink-soft hover:text-ink" on:click={() => (showArchivedSchedules = !showArchivedSchedules)}>
-					{showArchivedSchedules ? 'Hide' : 'Show'} {archivedSchedules.length} archived
-				</button>
-				{#if showArchivedSchedules}
-					<ul class="grid gap-2 mt-2">
-						{#each archivedSchedules as schedule (schedule.id)}
-							<li class="flex items-center justify-between gap-3 text-sm text-ink-soft">
-								<span>{schedule.task} <span class="text-xs">(archived)</span></span>
-								<button type="button" class="underline hover:text-ink" on:click={() => unarchiveSchedule(schedule)}>Unarchive</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			{/if}
-		</section>
-
-		<!-- History & cost -->
-		<section data-testid="asset-history">
-			<div class="flex items-center justify-between mb-2">
-				<h2 class="font-display font-semibold text-lg text-ink">History</h2>
-				<div class="flex items-center gap-3">
-					<label class="text-sm underline text-accent cursor-pointer" data-testid="log-from-receipt-label">
-						{uploadingReceipt ? 'Reading receipt…' : '+ Log from receipt'}
-						<input
-							type="file"
-							accept="image/*,application/pdf"
-							multiple
-							class="sr-only"
-							data-testid="log-from-receipt-input"
-							disabled={uploadingReceipt}
-							on:change={onReceiptQuickUpload}
-						/>
-					</label>
-					<button type="button" class="text-sm underline text-accent" on:click={toggleEntryForm}>
-						{showEntryForm ? 'Cancel' : '+ Log maintenance'}
-					</button>
-				</div>
-			</div>
-
-			<!-- The log form lives here, at the top of History: a receipt logged
-			     from a photo (or an entry opened for edit) shows up right where
-			     the user is looking, photo and all. `{#key}` rebuilds it when a
-			     different entry or schedule is opened. -->
-			{#if showEntryForm}
-				<div bind:this={entryFormEl}>
-					{#key editingEntry?.id ?? (entrySchedule?.id ? `sched-${entrySchedule.id}` : 'new')}
-						<MaintenanceForm
-							assetId={assetId}
-							meters={care.meters}
-							inventory={inventory}
-							schedule={entrySchedule}
-							editing={editingEntry}
-							today={care.today}
-							on:save={onEntrySaved}
-							on:cancel={() => { showEntryForm = false; entrySchedule = null; editingEntry = null; }}
-						/>
-					{/key}
-				</div>
-			{/if}
-
-			{#if care.entries.length > 0}
-				<input
-					type="search"
-					class="w-full px-3 py-2 mb-3 border border-line rounded-md bg-page text-ink text-sm"
-					placeholder="Filter history & receipt OCR (e.g. brake)…"
-					bind:value={historyQuery}
-					data-testid="asset-history-search"
-				/>
-			{/if}
-
-			{#if care.rollup.total !== null}
-				<p class="text-sm text-ink-soft mb-2">
-					Spent <span class="font-semibold text-ink">{formatMoney(care.rollup.total)}</span>
-					across {care.rollup.count} {care.rollup.count === 1 ? 'entry' : 'entries'}
-					{#if care.rollup.byYear.length > 1}
-						· {care.rollup.byYear.map((year) => `${year.year}: ${formatMoney(year.total)}`).join(' · ')}
+			<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4">
+				<p class="text-xs font-semibold text-ink-soft uppercase tracking-wide">{kpis.primaryMeter ? kpis.primaryMeter.label : 'Ownership'}</p>
+				<p class="font-display text-xl font-semibold text-ink mt-1">
+					{#if kpis.primaryMeter}
+						{kpis.primaryMeter.estimated ? '≈ ' : ''}{formatNumber(kpis.primaryMeter.estimateValue ?? kpis.primaryMeter.lastValue ?? 0)} {kpis.primaryMeter.unit}
+					{:else}
+						{kpis.ownershipAge ?? '—'}
 					{/if}
 				</p>
-			{/if}
-
-			{#if care.entries.length === 0}
-				<p class="text-sm text-ink-soft">No maintenance logged yet. Every entry keeps the history — and checks off a schedule.</p>
-			{:else if historyActive && filteredEntries.length === 0}
-				<p class="text-sm text-ink-soft">No history or receipt text matches "{historyQuery.trim()}".</p>
-			{:else}
-				<ul class="grid gap-2">
-					{#each filteredEntries as entry (entry.id)}
-						<li class="bg-surface border border-line-soft rounded-xl p-3" data-testid={`entry-${entry.id}`}>
-							<div class="flex items-start justify-between gap-3">
-								<div class="min-w-0">
-									<p class="text-sm font-semibold text-ink">{entry.task}</p>
-									<p class="text-xs text-ink-soft">
-										{entry.performedAt}
-										{#if entry.cost !== null} · {formatMoney(entry.cost)}{/if}
-										{#if entry.scheduleId} · scheduled{/if}
-									</p>
-									{#if entry.notes}<p class="text-xs text-ink-soft mt-1 whitespace-pre-wrap">{entry.notes}</p>{/if}
-									{#if entry.consumedItems.length}
-										<p class="text-xs text-ink-soft mt-1">
-											Used {entry.consumedItems.map((item) => `${item.quantity} ${item.unit ?? ''} ${item.name ?? 'item'}`.trim()).join(', ')}
-										</p>
-									{/if}
-									{#if historyActive}
-										{@const excerpt = ocrExcerpt(entry)}
-										{#if excerpt}
-											<p class="text-xs text-ink-soft mt-2 bg-page border border-line-soft rounded px-2 py-1.5 whitespace-pre-wrap">Matched in receipt OCR: "{excerpt}"</p>
-										{/if}
-									{/if}
-									<div class="mt-2">
-										<AttachmentGallery
-											refType="maintenance"
-											refId={entry.id}
-											attachments={entry.attachments?.length ? entry.attachments : care.attachments.filter((a) => a.refType === 'maintenance' && a.refId === entry.id)}
-											title="Receipts & photos"
-											accept="image/*,application/pdf"
-											compact
-											on:change={load}
-										/>
-									</div>
-								</div>
-								<div class="flex items-center gap-2 shrink-0">
-									<button type="button" class="text-xs underline text-ink-soft hover:text-ink" data-testid={`edit-entry-${entry.id}`} on:click={() => editEntry(entry)}>Edit</button>
-									<button type="button" class="text-xs underline text-ink-soft hover:text-danger-text" on:click={() => deleteEntry(entry)}>Delete</button>
-								</div>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+				<p class="text-xs text-ink-soft mt-1">
+					{#if kpis.primaryMeter}
+						{kpis.primaryMeter.estimated ? 'Estimated today' : kpis.primaryMeter.lastRecordedAt ? `Read ${kpis.primaryMeter.lastRecordedAt}` : 'No readings yet'}
+					{:else}
+						{asset.acquiredAt ? `Since ${asset.acquiredAt}` : 'No purchase date'}
+					{/if}
+				</p>
+			</div>
+			<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4">
+				<p class="text-xs font-semibold text-ink-soft uppercase tracking-wide">Last serviced</p>
+				<p class="font-display text-xl font-semibold text-ink mt-1">{kpis.lastServiced ? kpis.lastServiced.performedAt : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1">{kpis.lastServiced ? kpis.lastServiced.task : 'Never logged'}</p>
+			</div>
+			<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4">
+				<p class="text-xs font-semibold text-ink-soft uppercase tracking-wide">Maintenance spend</p>
+				<p class="font-display text-xl font-semibold text-ink mt-1">{care.rollup.total !== null ? formatMoney(care.rollup.total) : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1">{care.rollup.count} {care.rollup.count === 1 ? 'entry' : 'entries'}</p>
+			</div>
 		</section>
+
+		<!-- Desktop two-column / mobile stacked -->
+		<div class="grid gap-6 lg:grid-cols-12 items-start">
+			<!-- RIGHT / secondary column: reference data -->
+			<div class="lg:col-span-5 lg:order-2 space-y-6">
+				<!-- Details & specs -->
+				<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-specs">
+					<h2 class="font-display font-semibold text-lg text-ink mb-3">Details &amp; specs</h2>
+					<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
+						<div>
+							<dt class="text-xs text-ink-soft">Category</dt>
+							<dd class="text-ink">{categoryLabel(asset.category)}</dd>
+						</div>
+						<div>
+							<dt class="text-xs text-ink-soft">Lives at</dt>
+							<dd class="text-ink">{asset.homeId !== null && homeName(asset.homeId) ? homeName(asset.homeId) : 'Family-wide'}</dd>
+						</div>
+						{#if asset.identity.manufacturer}
+							<div><dt class="text-xs text-ink-soft">Manufacturer</dt><dd class="text-ink">{asset.identity.manufacturer}</dd></div>
+						{/if}
+						{#if asset.identity.model}
+							<div><dt class="text-xs text-ink-soft">Model</dt><dd class="text-ink">{asset.identity.model}</dd></div>
+						{/if}
+						{#if asset.identity.modelYear}
+							<div><dt class="text-xs text-ink-soft">Year</dt><dd class="text-ink">{asset.identity.modelYear}</dd></div>
+						{/if}
+						{#if asset.identity.serial}
+							<div class="sm:col-span-2">
+								<dt class="text-xs text-ink-soft">Serial / VIN</dt>
+								<dd class="flex items-center gap-2">
+									<span class="font-mono text-ink break-all">{asset.identity.serial}</span>
+									<button
+										type="button"
+										class="h-9 px-2 rounded-md border border-line text-xs text-ink-soft hover:text-ink inline-flex items-center gap-1 shrink-0"
+										aria-label="Copy serial or VIN"
+										on:click={() => copySerial(asset.identity.serial ?? '')}
+									>
+										<Copy class="w-3.5 h-3.5" /> Copy
+									</button>
+								</dd>
+							</div>
+						{/if}
+						{#if asset.acquiredAt}
+							<div>
+								<dt class="text-xs text-ink-soft">Acquired</dt>
+								<dd class="text-ink">{asset.acquiredAt}{#if kpis.ownershipAge} · {kpis.ownershipAge}{/if}</dd>
+							</div>
+						{/if}
+						{#if asset.purchasePrice !== null}
+							<div><dt class="text-xs text-ink-soft">Purchase price</dt><dd class="text-ink">{formatMoney(asset.purchasePrice)}</dd></div>
+						{/if}
+					</dl>
+					{#if asset.notes}
+						<div class="mt-3">
+							<p class="text-xs text-ink-soft">Notes</p>
+							<p class="text-sm text-ink whitespace-pre-wrap mt-0.5">{asset.notes}</p>
+						</div>
+					{/if}
+					{#if !hasSpecs}
+						<button type="button" class="h-9 mt-3 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => (showAssetForm = true)}>Add specs, serial or purchase details</button>
+					{/if}
+				</section>
+
+				<!-- Meters -->
+				<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-meters">
+					<div class="flex items-center justify-between gap-2 mb-3">
+						<h2 class="font-display font-semibold text-lg text-ink">Meters</h2>
+						<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => (showMeterForm = !showMeterForm)}>
+							{showMeterForm ? 'Cancel' : '+ Add a meter'}
+						</button>
+					</div>
+
+					{#if showMeterForm}
+						<div class="bg-surface2 border border-line-soft rounded-lg p-3 mb-3 grid gap-2 sm:grid-cols-3">
+							<label class="text-sm text-ink-soft">
+								Kind
+								<select
+									class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink"
+									bind:value={meterKind}
+									on:change={() => (meterUnit = meterKind === 'distance' ? 'km' : meterKind === 'time' ? 'h' : 'cycles')}
+								>
+									<option value="distance">Distance (odometer)</option>
+									<option value="time">Hours (run time)</option>
+									<option value="count">Count (cycles, loads)</option>
+								</select>
+							</label>
+							<label class="text-sm text-ink-soft">
+								Unit
+								{#if meterKind === 'distance'}
+									<select class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={meterUnit}>
+										<option value="km">km</option>
+										<option value="mi">mi</option>
+									</select>
+								{:else if meterKind === 'time'}
+									<input class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" value="h" disabled />
+								{:else}
+									<input class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={meterUnit} placeholder="cycles" />
+								{/if}
+							</label>
+							<label class="text-sm text-ink-soft">
+								Label (optional)
+								<input class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={meterLabel} placeholder="Odometer" />
+							</label>
+							<div class="sm:col-span-3 flex justify-end">
+								<button type="button" class="h-9 px-4 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={addMeter}>Add meter</button>
+							</div>
+						</div>
+					{/if}
+
+					{#if care.meters.length === 0}
+						<p class="text-sm text-ink-soft">No meter yet. A car wants an odometer; a generator wants run hours.</p>
+					{:else}
+						<ul class="grid gap-3">
+							{#each care.meters as meter (meter.id)}
+								<li class="bg-surface2 border border-line-soft rounded-lg p-3" data-testid={`meter-${meter.id}`}>
+									<div class="flex items-start justify-between gap-3">
+										<div class="min-w-0">
+											<p class="font-semibold text-ink">{meter.label || (meter.kind === 'distance' ? 'Odometer' : meter.kind === 'time' ? 'Run hours' : 'Counter')}</p>
+											<p class="text-sm text-ink-soft mt-1">
+												{#if meter.lastReading}
+													Last read <span class="text-ink font-semibold">{formatNumber(meter.lastReading.value)} {meter.unit}</span> on {meter.lastReading.recordedAt}
+												{:else}
+													No readings yet
+												{/if}
+											</p>
+											{#if meter.estimate?.estimated}
+												<p class="text-xs text-ink-soft mt-1">≈ {formatNumber(meter.estimate.value)} {meter.unit} today (estimated)</p>
+											{/if}
+										</div>
+										<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent shrink-0" on:click={() => { readingMeterId = readingMeterId === meter.id ? null : meter.id; readingValue = ''; }}>
+											{readingMeterId === meter.id ? 'Cancel' : 'Add reading'}
+										</button>
+									</div>
+									{#if readingMeterId === meter.id}
+										<div class="flex flex-wrap gap-2 mt-3 items-end">
+											<label class="text-sm text-ink-soft flex-1 min-w-[8rem]">
+												Reading ({meter.unit})
+												<input class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={readingValue} inputmode="decimal" />
+											</label>
+											<label class="text-sm text-ink-soft">
+												Date
+												<input type="date" class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={readingDate} />
+											</label>
+											<button type="button" class="h-9 px-4 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={() => addReading(meter)}>Save</button>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+
+				<!-- Manuals & files (PRD §7.4: one section on the asset page) -->
+				<section class="space-y-3" data-testid="asset-manuals">
+					<h2 class="font-display font-semibold text-lg text-ink">Manuals &amp; files</h2>
+					{#if asset.manualUrl}
+						<a
+							href={asset.manualUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="bg-surface rounded-xl shadow-sm border border-line-soft p-4 flex items-center justify-between gap-3 hover:border-accent"
+						>
+							<span class="min-w-0">
+								<span class="block font-semibold text-ink">Manufacturer manual</span>
+								<span class="block text-sm text-ink-soft truncate">{kpis.manualHost ?? asset.manualUrl}</span>
+							</span>
+							<span class="inline-flex items-center gap-1 text-accent shrink-0 text-sm font-semibold">Open <ExternalLink class="w-4 h-4" aria-hidden="true" /></span>
+						</a>
+					{/if}
+					<AttachmentGallery
+						refType="asset"
+						refId={asset.id}
+						attachments={care.attachments.filter((a) => a.refType === 'asset' && a.id !== asset.picture)}
+						title="Files"
+						accept="image/*,application/pdf"
+						on:change={load}
+					/>
+				</section>
+			</div>
+
+			<!-- LEFT / primary column: the active care loop -->
+			<div class="lg:col-span-7 lg:order-1 space-y-6">
+				<!-- This season (derived, never stored) -->
+				{#if seasonal.length}
+					<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-season">
+						<h2 class="font-display font-semibold text-lg text-ink mb-3">This season</h2>
+						<ul class="grid gap-3">
+							{#each seasonal as { schedule, season } (schedule.id)}
+								<li class="bg-surface2 border border-line-soft rounded-lg p-3">
+									<div class="flex items-start justify-between gap-3">
+										<div>
+											<p class="font-semibold text-ink">{schedule.task}</p>
+											<p class="text-sm text-ink-soft">{season.window.start} – {season.window.end}</p>
+										</div>
+										<span class="text-xs font-semibold border rounded-full px-2 py-0.5 shrink-0 {season.satisfied ? 'border-line text-ink-soft' : 'border-accent text-accent'}">
+											{season.satisfied ? (season.skipped ? 'Skipped' : 'Done') : season.state === 'open' ? 'Open' : season.state === 'closed' ? 'Missed' : 'Upcoming'}
+										</span>
+									</div>
+									{#if season.satisfied && season.entryAt}
+										<p class="text-xs text-ink-soft mt-2">Done {season.entryAt}</p>
+									{:else if season.satisfied && season.skipped}
+										<p class="text-xs text-ink-soft mt-2">Skipped{season.skipReason ? `: ${season.skipReason}` : ''}</p>
+									{:else if season.state !== 'upcoming'}
+										<div class="flex flex-wrap gap-2 mt-3 items-end">
+											<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent" on:click={() => logIt(schedule)}>Mark done</button>
+											<input class="h-9 px-3 border border-line rounded-md bg-page text-ink text-sm" bind:value={skipReasons[schedule.id]} placeholder="Why not this season? (optional)" />
+											<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => skipSeason(schedule)}>Not this season</button>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+
+				<!-- Schedules -->
+				<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-schedules">
+					<div class="flex items-center justify-between gap-2 mb-3">
+						<h2 class="font-display font-semibold text-lg text-ink">Schedules</h2>
+						<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => { editingSchedule = null; showScheduleForm = !showScheduleForm; }}>
+							{showScheduleForm ? 'Cancel' : '+ Add schedule'}
+						</button>
+					</div>
+
+					{#if showScheduleForm}
+						<div class="mb-3">
+							<ScheduleForm
+								{assetId}
+								meters={care.meters}
+								editing={editingSchedule}
+								on:save={onScheduleSaved}
+								on:cancel={() => { showScheduleForm = false; editingSchedule = null; }}
+							/>
+						</div>
+					{/if}
+
+					{#if activeSchedules.length === 0}
+						<p class="text-sm text-ink-soft">Nothing scheduled yet. Start with what the manual says: oil changes, filters, a seasonal swap.</p>
+					{:else}
+						<ul class="grid gap-3">
+							{#each activeSchedules as schedule (schedule.id)}
+								<li class="bg-surface2 border border-line-soft rounded-lg p-3" data-testid={`schedule-${schedule.id}`}>
+									<div class="flex items-start justify-between gap-3">
+										<div class="min-w-0">
+											<p class="font-semibold text-ink">{schedule.task}</p>
+											<p class="text-sm text-ink-soft">{conditionLine(schedule)}</p>
+											<p class="text-xs text-ink-soft mt-1">
+												{schedule.status.conditions.find((c) => c.state === schedule.status.state)?.detail ?? ''}
+											</p>
+										</div>
+										<span class="text-xs font-semibold border rounded-full px-2 py-0.5 shrink-0 {badgeClass(schedule.status.state)}">
+											{stateLabel(schedule.status.state)}
+										</span>
+									</div>
+									<div class="flex flex-wrap gap-2 mt-3">
+										<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent" on:click={() => logIt(schedule)}>Log it</button>
+										<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => { editingSchedule = schedule; showScheduleForm = true; }}>Edit</button>
+										<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => archiveSchedule(schedule)}>Archive</button>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+
+					{#if archivedSchedules.length}
+						<button type="button" class="h-9 mt-3 px-3 rounded-md text-sm text-ink-soft hover:text-ink underline" on:click={() => (showArchivedSchedules = !showArchivedSchedules)}>
+							{showArchivedSchedules ? 'Hide' : 'Show'} {archivedSchedules.length} archived
+						</button>
+						{#if showArchivedSchedules}
+							<ul class="grid gap-2 mt-2">
+								{#each archivedSchedules as schedule (schedule.id)}
+									<li class="flex items-center justify-between gap-3 text-sm text-ink-soft">
+										<span>{schedule.task} <span class="text-xs">(archived)</span></span>
+										<button type="button" class="h-9 px-3 rounded-md text-ink-soft hover:text-ink underline" on:click={() => unarchiveSchedule(schedule)}>Unarchive</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{/if}
+				</section>
+
+				<!-- History & spend -->
+				<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-history">
+					<div class="flex items-center justify-between gap-2 mb-3">
+						<h2 class="font-display font-semibold text-lg text-ink">History &amp; spend</h2>
+					</div>
+
+					<!-- The log form lives here, at the top of History: a receipt
+					     logged from a photo (or an entry opened for edit) shows up
+					     right where the user is looking, photo and all. `{#key}`
+					     rebuilds it when a different entry or schedule is opened. -->
+					{#if showEntryForm}
+						<div bind:this={entryFormEl} class="mb-3">
+							{#key editingEntry?.id ?? (entrySchedule?.id ? `sched-${entrySchedule.id}` : 'new')}
+								<MaintenanceForm
+									assetId={assetId}
+									meters={care.meters}
+									inventory={inventory}
+									schedule={entrySchedule}
+									editing={editingEntry}
+									today={care.today}
+									on:save={onEntrySaved}
+									on:cancel={() => { showEntryForm = false; entrySchedule = null; editingEntry = null; }}
+								/>
+							{/key}
+						</div>
+					{/if}
+
+					{#if care.rollup.total !== null}
+						<div class="mb-3">
+							<p class="text-sm text-ink-soft">
+								Spent <span class="font-semibold text-ink">{formatMoney(care.rollup.total)}</span>
+								across {care.rollup.count} {care.rollup.count === 1 ? 'entry' : 'entries'}
+							</p>
+							{#if care.rollup.byYear.length}
+								<div class="flex flex-wrap gap-2 mt-2">
+									{#each care.rollup.byYear as year (year.year)}
+										<span class="text-xs border border-line-soft rounded-full px-2 py-0.5 text-ink-soft">{year.year} · {formatMoney(year.total)}</span>
+									{/each}
+								</div>
+							{/if}
+						</div>
+					{/if}
+
+					{#if care.entries.length > 0}
+						<input
+							type="search"
+							class="w-full h-9 px-3 mb-3 border border-line rounded-md bg-page text-ink text-sm"
+							placeholder="Filter history & receipt OCR (e.g. brake)…"
+							bind:value={historyQuery}
+							data-testid="asset-history-search"
+						/>
+					{/if}
+
+					{#if care.entries.length === 0}
+						<p class="text-sm text-ink-soft">No maintenance logged yet. Every entry keeps the history — and checks off a schedule.</p>
+					{:else if historyActive && filteredEntries.length === 0}
+						<p class="text-sm text-ink-soft">No history or receipt text matches "{historyQuery.trim()}".</p>
+					{:else}
+						<ul class="grid gap-2">
+							{#each visibleEntries as entry (entry.id)}
+								<li class="bg-surface2 border border-line-soft rounded-lg p-3" data-testid={`entry-${entry.id}`}>
+									<div class="flex items-start justify-between gap-3">
+										<div class="min-w-0">
+											<p class="text-sm font-semibold text-ink">{entry.task}</p>
+											<p class="text-xs text-ink-soft">
+												{entry.performedAt}
+												{#if entry.cost !== null} · {formatMoney(entry.cost)}{/if}
+												{#if entry.scheduleId} · scheduled{/if}
+											</p>
+											{#if entry.notes}<p class="text-xs text-ink-soft mt-1 whitespace-pre-wrap">{entry.notes}</p>{/if}
+											{#if entry.consumedItems.length}
+												<p class="text-xs text-ink-soft mt-1">
+													Used {entry.consumedItems.map((item) => `${item.quantity} ${item.unit ?? ''} ${item.name ?? 'item'}`.trim()).join(', ')}
+												</p>
+											{/if}
+											{#if historyActive}
+												{@const excerpt = ocrExcerpt(entry)}
+												{#if excerpt}
+													<p class="text-xs text-ink-soft mt-2 bg-page border border-line-soft rounded px-2 py-1.5 whitespace-pre-wrap">Matched in receipt OCR: "{excerpt}"</p>
+												{/if}
+											{/if}
+											<div class="mt-2">
+												<AttachmentGallery
+													refType="maintenance"
+													refId={entry.id}
+													attachments={entry.attachments?.length ? entry.attachments : care.attachments.filter((a) => a.refType === 'maintenance' && a.refId === entry.id)}
+													title="Receipts & photos"
+													accept="image/*,application/pdf"
+													compact
+													on:change={load}
+												/>
+											</div>
+										</div>
+										<div class="flex items-center gap-1 shrink-0">
+											<button type="button" class="h-9 px-3 rounded-md text-xs text-ink-soft hover:text-ink" data-testid={`edit-entry-${entry.id}`} on:click={() => editEntry(entry)}>Edit</button>
+											<button type="button" class="h-9 px-3 rounded-md text-xs text-ink-soft hover:text-danger-text" on:click={() => deleteEntry(entry)}>Delete</button>
+										</div>
+									</div>
+								</li>
+							{/each}
+						</ul>
+						{#if !historyActive && filteredEntries.length > 10 && !showAllEntries}
+							<button type="button" class="h-9 mt-3 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => (showAllEntries = true)}>
+								Show all {filteredEntries.length} entries
+							</button>
+						{/if}
+					{/if}
+				</section>
+			</div>
+		</div>
 	{/if}
 </div>
