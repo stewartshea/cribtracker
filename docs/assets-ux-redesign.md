@@ -205,11 +205,11 @@ No database migrations, no new backend endpoints.
 ### Phase 2 — Needs New Schema or Endpoints (Follow-up Issues)
 Tracked outside this PR so Phase 1 ships cleanly without schema risk:
 
-1. **Warranty metadata on assets & maintenance entries** (PRD §7.3): `warranty_expires_at`, `warranty_notes`, expiry badge on Details & Specs, and a reminder condition ("warranty expires in 60 days").
+1. **Warranty metadata on assets & maintenance entries** (#110, PRD §7.3): `warranty_expires_at`, `warranty_notes`, expiry badge on Details & Specs, and a reminder condition ("warranty expires in 60 days").
 2. **Service providers integration** (#70): link preferred provider to an asset and performed-by provider to each maintenance entry.
 3. **Category templates & add-an-asset populate moment** (#71): suggest default meters & schedules when adding a vehicle/HVAC/appliance.
-4. **Server-side registry summary fields on `GET /home-assets`**: include `lastServicedAt`, `totalSpendCents`, `latestMeter`, and `attachmentCount` on list rows so `/assets` cards can show spend and last service without N+1 requests.
-5. **Typed asset attachments (`kind: 'manual' | 'photo' | 'document'`)**: let the Manuals & Files section separate PDF manuals from general photos cleanly.
+4. **Server-side registry summary fields on `GET /home-assets`** (#108): include `lastServicedAt`, `totalSpendCents`, `latestMeter`, and `attachmentCount` on list rows so `/assets` cards can show spend and last service without N+1 requests.
+5. **Typed asset attachments (`kind: 'manual' | 'photo' | 'document'`)** (#109): let the Manuals & Files section separate PDF manuals from general photos cleanly.
 
 ---
 
