@@ -1564,6 +1564,32 @@ ALTER TABLE inventory_adjustments ADD COLUMN source TEXT DEFAULT 'manual';
       }
     },
   },
+  {
+    version: 52,
+    name: 'breast-feed-default-amount',
+    // Issue #100: the family's usual breast-feed amount, used by reports to
+    // estimate daily intake. Deliberately nullable: absent means "no estimate",
+    // which is every existing family's behaviour. `basis` is how the estimate
+    // is read — 'feed' (one amount per feed) or 'side' (per breast, with the
+    // left/right columns); null is treated as 'feed'. The per-side columns are
+    // only meaningful when basis is 'side', but they are separate columns
+    // rather than free-typed text so the API can validate them as numbers.
+    //
+    // Guarded like migrations 32-35 and 51: a database that already carries the
+    // columns at an earlier user_version must not throw and block the family.
+    run: (raw) => {
+      const columns = raw.pragma('table_info(family_settings)') as Array<{ name: string }>;
+      const add = (name: string, ddl: string) => {
+        if (!columns.some((c) => c.name === name)) {
+          raw.exec(`ALTER TABLE family_settings ADD COLUMN ${name} ${ddl}`);
+        }
+      };
+      add('breast_feed_default_oz', 'REAL');
+      add('breast_feed_default_basis', 'TEXT');
+      add('breast_feed_default_oz_left', 'REAL');
+      add('breast_feed_default_oz_right', 'REAL');
+    },
+  },
 ];
 
 /**

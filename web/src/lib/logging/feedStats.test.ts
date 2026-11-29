@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { avg, computeFeedReports, formatElapsed } from './feedStats';
+import { avg, computeFeedReports, formatElapsed, ML_PER_OZ } from './feedStats';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -79,6 +79,66 @@ describe('computeFeedReports', () => {
 		]);
 		expect(r.count1d).toBe(1);
 		expect(r.count30d).toBe(2);
+	});
+});
+
+describe('computeFeedReports with a breast-feed estimate (issue #100)', () => {
+	it('is byte-for-byte the old result when no default is set', () => {
+		const r = computeFeedReports([
+			feed('breast', new Date(Date.now() - HOUR), undefined, 10 * MIN),
+			feed('bottle', new Date(Date.now() - HOUR), 4),
+		]);
+		expect(r).toEqual({
+			count1d: 2, count30d: 2,
+			avgSize1d: 4, avgSize30d: 4,
+			avgDur1d: 10 * MIN, avgDur30d: 10 * MIN,
+		});
+		expect('estimatedBreastOz1d' in r).toBe(false);
+	});
+
+	it('adds estimated breast and estimated total intake when a per-feed default is set', () => {
+		const r = computeFeedReports([
+			feed('breast', new Date(Date.now() - HOUR)),
+			feed('breast', new Date(Date.now() - 3 * HOUR)),
+			feed('bottle', new Date(Date.now() - HOUR), 4),
+		], { breastFeedDefaultBasis: 'feed', breastFeedDefaultOz: 3.5 });
+		expect(r.estimatedBreastOz1d).toBe(7);
+		expect(r.estimatedBreastOz30d).toBe(7);
+		expect(r.estimatedTotalIntakeOz1d).toBe(11);
+		expect(r.estimatedTotalIntakeOz30d).toBe(11);
+		// The measured averages are untouched by the estimate.
+		expect(r.avgSize1d).toBe(4);
+	});
+
+	it('a logged amount on a breast feed wins, and a pump is never intake', () => {
+		const r = computeFeedReports([
+			feed('breast', new Date(Date.now() - HOUR), 3),
+			feed('pump', new Date(Date.now() - HOUR), 5),
+			feed('breast', new Date(Date.now() - 2 * HOUR)),
+		], { breastFeedDefaultBasis: 'feed', breastFeedDefaultOz: 3.5 });
+		// Only the amount-less breast feed is estimated; the timed amount and
+		// the pump are not.
+		expect(r.estimatedBreastOz1d).toBe(3.5);
+		expect(r.estimatedTotalIntakeOz1d).toBe(3.5);
+	});
+
+	it('per-breast basis reads the feed side', () => {
+		const rows = [
+			{ type: 'breast', side: 'left', start_time: new Date(Date.now() - HOUR).toISOString() },
+			{ type: 'breast', side: 'right', start_time: new Date(Date.now() - 2 * HOUR).toISOString() },
+			{ type: 'breast', side: 'both', start_time: new Date(Date.now() - 3 * HOUR).toISOString() },
+		];
+		const r = computeFeedReports(rows, { breastFeedDefaultBasis: 'side', breastFeedDefaultOzLeft: 4, breastFeedDefaultOzRight: 3.5 });
+		expect(r.estimatedBreastOz1d).toBe(4 + 3.5 + 7.5);
+	});
+
+	it('converts a millilitre amount to ounces for the measured total', () => {
+		const r = computeFeedReports([
+			feed('breast', new Date(Date.now() - HOUR)),
+			{ type: 'bottle', amount: 100, amount_unit: 'ml', start_time: new Date(Date.now() - HOUR).toISOString() },
+		], { breastFeedDefaultBasis: 'feed', breastFeedDefaultOz: 3.5 });
+		// 100 ml ≈ 3.38 oz, plus the 3.5 oz estimate.
+		expect(r.estimatedTotalIntakeOz1d).toBeCloseTo(3.5 + 100 / ML_PER_OZ, 2);
 	});
 });
 

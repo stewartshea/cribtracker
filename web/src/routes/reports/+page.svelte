@@ -30,11 +30,16 @@
 	let selectedDate: string | null = null;
 
 	// Toggles for the overlay. Kept on the page so the chart stays a dumb view.
-	let enabled: Record<string, boolean> = { pumpedOz: true, formulaOz: true, bottleOz: false, used: true };
+	let enabled: Record<string, boolean> = { pumpedOz: true, formulaOz: true, bottleOz: false, estimatedBreastOz: false, estTotalIntakeOz: false, used: true };
 	// Category lines start off: a busy household should not open onto six
 	// lines it did not ask for. Turned on from the "By category" row.
 	let enabledCategories: Record<string, boolean> = {};
 	let enabledFormulas: Record<number, boolean> = {};
+
+	// The family's usual breast-feed amount (issue #100), read so the estimate
+	// can be labelled with its basis and only offered when one is set.
+	type BreastDefault = { oz: number | null; basis: 'feed' | 'side'; ozLeft: number | null; ozRight: number | null };
+	let breastDefault: BreastDefault | null = null;
 
 	const RANGES = [7, 30, 90];
 	const SERIES_LABELS: [string, string][] = [
@@ -43,6 +48,29 @@
 		['bottleOz', 'Bottled milk'],
 		['used', 'Inventory used'],
 	];
+	// The estimated series are only offered when the family set a default, so
+	// nobody is shown a flat zero line they cannot explain. The combined total
+	// is the at-a-glance answer, so it is offered (and on) alongside them.
+	$: seriesLabels = breastDefault
+		? [
+			...SERIES_LABELS,
+			['estimatedBreastOz', 'Estimated breast milk'] as [string, string],
+			['estTotalIntakeOz', 'Total intake (est.)'] as [string, string],
+		]
+		: SERIES_LABELS;
+
+	/** "est. @ 3.5 oz/feed" or "est. @ L 4 / R 3.5 oz" — never reads as measured. */
+	function breastEstimateLabel(b: BreastDefault | null): string {
+		if (!b) return '';
+		if (b.basis === 'side') {
+			const sides: string[] = [];
+			if (b.ozLeft != null) sides.push(`L ${b.ozLeft}`);
+			if (b.ozRight != null) sides.push(`R ${b.ozRight}`);
+			return sides.length ? `est. @ ${sides.join(' / ')} oz` : '';
+		}
+		return b.oz != null ? `est. @ ${b.oz} oz/feed` : '';
+	}
+	$: breastEstimateNote = breastEstimateLabel(breastDefault);
 
 	function shortDate(date: string): string {
 		const [y, m, d] = date.split('-').map(Number);
@@ -88,6 +116,27 @@
 						type: m.type ?? 'child',
 						categories: Array.isArray(m.categories) ? m.categories : [],
 					}));
+				// The breast-feed estimate (issue #100). Best-effort: a settings
+				// failure must not take the whole report down, so the estimate
+				// series is simply not offered.
+				try {
+					const settingsRes = await familiesAPI.getSettings(familyId);
+					const s = settingsRes.data.settings ?? {};
+					const hasOz = s.breastFeedDefaultOz != null;
+					const hasSides = s.breastFeedDefaultOzLeft != null || s.breastFeedDefaultOzRight != null;
+					const basis = s.breastFeedDefaultBasis === 'side' ? 'side' : 'feed';
+					breastDefault = (basis === 'side' ? hasSides : hasOz)
+						? {
+							oz: s.breastFeedDefaultOz ?? null,
+							basis,
+							ozLeft: s.breastFeedDefaultOzLeft ?? null,
+							ozRight: s.breastFeedDefaultOzRight ?? null,
+						}
+						: null;
+					if (breastDefault) enabled = { ...enabled, estimatedBreastOz: true, estTotalIntakeOz: true };
+				} catch {
+					breastDefault = null;
+				}
 				const mParam = new URLSearchParams(window.location.search).get('memberId');
 				if (mParam && members.some((m) => m.id === Number(mParam))) {
 					memberId = Number(mParam);
@@ -109,10 +158,16 @@
 			pumpedOz: report.days.reduce((s, d) => s + d.pumpedOz, 0),
 			formulaOz: report.days.reduce((s, d) => s + d.formulaOz, 0),
 			bottleOz: report.days.reduce((s, d) => s + d.bottleOz, 0),
+			// Estimated breast milk (issue #100). Kept apart from the measured
+			// series all the way to the totals card, and added to the bottle +
+			// formula measured intake to give an estimated total.
+			estimatedBreastOz: report.days.reduce((s, d) => s + (d.estimatedBreastOz ?? 0), 0),
+			bottleFedOz: report.days.reduce((s, d) => s + d.bottleFedOz, 0),
 			used: report.days.reduce((s, d) => s + d.used, 0),
 			corrected: report.days.reduce((s, d) => s + d.corrected, 0),
 		}
 		: null;
+	$: estTotalIntakeOz = totals ? totals.bottleFedOz + totals.estimatedBreastOz : 0;
 
 	// The divisor for every "per day" figure: the window the server actually
 	// returned, so a custom range of 12 days divides by 12, not by a preset.
@@ -224,6 +279,19 @@
 			</label>
 		</div>
 
+		{#if totals && breastDefault}
+			<div class="bg-surface rounded-xl border border-dashed border-line px-4 py-3.5 mb-4" data-testid="intake-headline">
+				<p class="text-xs font-semibold uppercase tracking-wider text-ink-soft">Estimated intake</p>
+				<p class="text-3xl font-display font-semibold text-ink leading-tight mt-1">
+					≈ {(estTotalIntakeOz / windowDays).toFixed(1)} oz / day
+				</p>
+				<p class="text-sm text-ink-soft mt-1">
+					Includes an <strong class="font-semibold text-ink">estimate</strong> for breast feeds{#if breastEstimateNote} ({breastEstimateNote}){/if}.
+					Measured intake alone is <span class="text-ink font-medium">{(totals.bottleFedOz / windowDays).toFixed(1)} oz / day</span>.
+				</p>
+			</div>
+		{/if}
+
 		{#if totals}
 			<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
 				<div class="bg-surface rounded-lg border border-line-soft px-3 py-2.5">
@@ -246,13 +314,25 @@
 					<p class="text-2xl font-display font-semibold text-ink leading-tight mt-0.5">{totals.used.toFixed(1)}</p>
 					<p class="text-[11px] text-ink-soft leading-tight mt-0.5">{(totals.used / windowDays).toFixed(1)} / day</p>
 				</div>
+				{#if breastDefault}
+					<div class="bg-surface rounded-lg border border-dashed border-line px-3 py-2.5">
+						<p class="text-xs text-ink-soft leading-tight">Estimated breast milk</p>
+						<p class="text-2xl font-display font-semibold text-ink leading-tight mt-0.5">~{totals.estimatedBreastOz.toFixed(1)} oz</p>
+						<p class="text-[11px] text-ink-soft leading-tight mt-0.5">{breastEstimateNote || 'estimate'}</p>
+					</div>
+					<div class="bg-surface rounded-lg border border-dashed border-line px-3 py-2.5">
+						<p class="text-xs text-ink-soft leading-tight">Est. total intake</p>
+						<p class="text-2xl font-display font-semibold text-ink leading-tight mt-0.5">~{estTotalIntakeOz.toFixed(1)} oz</p>
+						<p class="text-[11px] text-ink-soft leading-tight mt-0.5">{(estTotalIntakeOz / windowDays).toFixed(1)} oz / day · includes estimate</p>
+					</div>
+				{/if}
 			</div>
 		{/if}
 
 		<div class="bg-surface rounded-xl shadow-sm border border-line-soft p-4 mb-4">
 			<div class="space-y-3 mb-3">
 				<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Series">
-					{#each SERIES_LABELS as [key, label] (key)}
+					{#each seriesLabels as [key, label] (key)}
 						<button
 							type="button"
 							aria-pressed={enabled[key]}
@@ -302,9 +382,13 @@
 
 			{#if loading}
 				<p class="text-sm text-ink-soft py-8">Loading…</p>
-			{:else if report && report.days.some((d) => d.pumpedOz || d.formulaOz || d.bottleOz || d.used)}
+			{:else if report && report.days.some((d) => d.pumpedOz || d.formulaOz || d.bottleOz || d.used || d.estimatedBreastOz)}
 				<DailySeriesChart {report} {enabled} {enabledCategories} {enabledFormulas} onSelectDay={(date) => (selectedDate = date)} />
-				<p class="text-xs text-ink-soft mt-2 mb-1">Volume is on the left axis (oz); inventory units on the right. Dashed is inventory.</p>
+				<p class="text-xs text-ink-soft mt-2 mb-1">
+					Volume is on the left axis (oz); inventory units on the right. Inventory is dashed{#if breastDefault}. The dashed
+					&ldquo;Estimated breast milk&rdquo; line and the heavier &ldquo;Total intake (est.)&rdquo; line are
+					<span class="font-medium">estimates</span>; total intake adds the measured bottle and formula to {breastEstimateNote}{/if}.
+				</p>
 			{:else if report}
 				<p class="text-sm text-ink-soft py-8">Nothing recorded in this window yet.</p>
 			{/if}
@@ -321,6 +405,10 @@
 					<p><span class="text-ink-soft">Formula</span><br /><span class="font-semibold text-ink">{selected.formulaOz.toFixed(1)} oz</span></p>
 					<p><span class="text-ink-soft">Bottled milk</span><br /><span class="font-semibold text-ink">{selected.bottleOz.toFixed(1)} oz</span></p>
 					<p><span class="text-ink-soft">Inventory used</span><br /><span class="font-semibold text-ink">{selected.used.toFixed(1)}</span></p>
+					{#if breastDefault}
+						<p><span class="text-ink-soft">Est. breast milk</span><br /><span class="font-semibold text-ink">~{(selected.estimatedBreastOz ?? 0).toFixed(1)} oz</span></p>
+						<p><span class="text-ink-soft">Est. total intake</span><br /><span class="font-semibold text-ink">~{(selected.estTotalIntakeOz ?? 0).toFixed(1)} oz</span></p>
+					{/if}
 				</div>
 				{#if selectedItems.length}
 					<ul class="mt-3 text-sm text-ink-soft border-t border-line-soft pt-2">

@@ -83,7 +83,7 @@ reportRoutes.get('/daily', async (c) => {
 		const since = new Date(new Date(`${dates[0]}T00:00:00.000Z`).getTime() - DAY_MS).toISOString();
 
 		const feedArgs: unknown[] = [since];
-		let feedSql = 'SELECT type, amount, amount_unit, start_time, formula_item_id FROM feedings WHERE start_time >= ?';
+		let feedSql = 'SELECT type, amount, amount_unit, side, start_time, formula_item_id FROM feedings WHERE start_time >= ?';
 		if (subjectId !== null) {
 			feedSql += ' AND subject_id = ?';
 			feedArgs.push(subjectId);
@@ -113,12 +113,26 @@ reportRoutes.get('/daily', async (c) => {
 			});
 		}
 
+		// The family's usual breast-feed amount (issue #100), read here rather
+		// than stored on each feeding. Absent/null columns mean no estimate.
+		const settingsRow = (await db.execute({
+			sql: 'SELECT breast_feed_default_oz, breast_feed_default_basis, breast_feed_default_oz_left, breast_feed_default_oz_right FROM family_settings WHERE family_id = ? LIMIT 1',
+			args: [NAMESPACE_HOUSEHOLD_ID],
+		})).rows[0] as Record<string, unknown> | undefined;
+		const breastDefault = settingsRow ? {
+			oz: settingsRow.breast_feed_default_oz == null ? null : Number(settingsRow.breast_feed_default_oz),
+			basis: settingsRow.breast_feed_default_basis === 'side' ? 'side' as const : 'feed' as const,
+			ozLeft: settingsRow.breast_feed_default_oz_left == null ? null : Number(settingsRow.breast_feed_default_oz_left),
+			ozRight: settingsRow.breast_feed_default_oz_right == null ? null : Number(settingsRow.breast_feed_default_oz_right),
+		} : null;
+
 		const report = buildDailyReport({
 			dates,
 			timeZone,
 			feedings: feedingRows as Array<Record<string, unknown>>,
 			adjustments: adjustmentRows as Array<Record<string, unknown>>,
 			items,
+			breastDefault,
 		});
 
 		return c.json({

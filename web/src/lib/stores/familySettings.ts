@@ -21,6 +21,12 @@ export interface FamilySettings {
 	appointmentNotificationsSentAt?: string | null;
 	feedGroupingMinutes?: number;
 	breastTimerAutoStopMinutes?: number;
+	// The family's usual breast-feed amount (issue #100), in ounces. All
+	// optional/nullable: absent means "no estimate".
+	breastFeedDefaultOz?: number | null;
+	breastFeedDefaultBasis?: 'feed' | 'side' | null;
+	breastFeedDefaultOzLeft?: number | null;
+	breastFeedDefaultOzRight?: number | null;
 	timezone?: string | null;
 	digestSendHour?: number | null;
 	appointmentSendHour?: number | null;
