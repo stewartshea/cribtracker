@@ -65,6 +65,9 @@ export const assetsAPI = {
 
 	addMeter: (assetId: number, data: { kind: 'distance' | 'time' | 'count'; unit: string; label?: string | null }) =>
 		api.post<{ meter: Meter }>(`/home-assets/${assetId}/meters`, data),
+	/** Edit a meter's label/unit. Kind is fixed at creation (#113). */
+	updateMeter: (meterId: number, data: { unit?: string; label?: string | null }) =>
+		api.patch<{ meter: Meter }>(`/home-assets/meters/${meterId}`, data),
 	addReading: (meterId: number, data: { value: number; recordedAt?: string }) =>
 		api.post<{ meter: Meter }>(`/home-assets/meters/${meterId}/readings`, data),
 

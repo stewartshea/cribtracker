@@ -55,6 +55,29 @@ test('care: add an odometer and a reading', async ({ page }) => {
 	await expect(page.getByText('Last read')).toContainText('80,000');
 });
 
+test('care: edit a meter label and unit, keeping its readings', async ({ page }) => {
+	// The meter card from the previous test, selected as a list item so it
+	// cannot be confused with the form or the edit button's own test ids.
+	const meter = page.getByTestId('asset-meters').locator('li[data-testid^="meter-"]').first();
+	await expect(meter).toContainText('Last read');
+
+	await meter.getByRole('button', { name: 'Edit' }).click();
+	const form = page.getByTestId('meter-form');
+	await expect(form).toBeVisible();
+	// Kind is fixed once a meter exists, so the control is disabled.
+	await expect(form.getByLabel('Kind')).toBeDisabled();
+
+	await form.getByLabel('Label (optional)').fill('Odometer (miles)');
+	await form.getByLabel('Unit').selectOption('mi');
+	await form.getByRole('button', { name: 'Save changes' }).click();
+
+	// The label is what the card shows; the unit follows the correction; the
+	// reading from before the edit is still there.
+	await expect(meter).toContainText('Odometer (miles)');
+	await expect(meter).toContainText('80,000 mi');
+	await expect(meter).toContainText('Last read');
+});
+
 test('care: add a schedule, backdate the last oil change, and see it overdue', async ({ page }) => {
 	await page.getByRole('button', { name: '+ Add schedule' }).click();
 	await expect(page.getByTestId('schedule-form')).toBeVisible();
