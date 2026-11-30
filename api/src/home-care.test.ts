@@ -409,6 +409,97 @@ describe('home care: the routes', () => {
 	});
 });
 
+describe('home care: editing a meter (#113)', () => {
+	let token = '';
+	let otherToken = '';
+	let assetId = 0;
+	let meterId = 0;
+
+	beforeAll(async () => {
+		token = await register('home-meter-edit@example.com');
+		otherToken = await register('home-meter-edit-other@example.com');
+		const asset = await makeAsset(token, 'The Boat');
+		assetId = asset.id;
+
+		const created = await call('POST', token, `/api/v1/home-assets/${assetId}/meters`, {
+			kind: 'distance', unit: 'km', label: 'Odometer',
+		});
+		meterId = created.body.meter.id;
+		await call('POST', token, `/api/v1/home-assets/meters/${meterId}/readings`, {
+			value: 1_000, recordedAt: daysAgo(20),
+		});
+		await call('POST', token, `/api/v1/home-assets/meters/${meterId}/readings`, {
+			value: 2_000, recordedAt: daysAgo(2),
+		});
+	});
+
+	it('renames a meter and changes its unit, keeping its readings', async () => {
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, {
+			label: 'Engine hours', unit: 'mi',
+		});
+		expect(res.status).toBe(200);
+		expect(res.body.meter.label).toBe('Engine hours');
+		expect(res.body.meter.unit).toBe('mi');
+		// The readings belong to the meter id, which never moves.
+		expect(res.body.meter.readings).toHaveLength(2);
+		expect(res.body.meter.lastReading.value).toBe(2_000);
+	});
+
+	it('rejects a unit outside the meter’s kind', async () => {
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, { unit: 'h' });
+		expect(res.status).toBe(400);
+		expect(res.body.error).toContain('not a distance unit');
+	});
+
+	it('refuses to change a meter’s kind, even to one that is free', async () => {
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, { kind: 'time' });
+		expect(res.status).toBe(400);
+		expect(res.body.error).toContain('kind cannot be changed');
+	});
+
+	it('refuses a kind change that would duplicate an existing meter', async () => {
+		// A count meter already exists on the asset, so changing this one to
+		// count would break the one-meter-per-kind rule — refused for the same
+		// reason, before the rule is ever reached.
+		await call('POST', token, `/api/v1/home-assets/${assetId}/meters`, { kind: 'count', unit: 'loads' });
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, { kind: 'count' });
+		expect(res.status).toBe(400);
+	});
+
+	it('clears a label with an explicit null', async () => {
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, { label: null });
+		expect(res.status).toBe(200);
+		expect(res.body.meter.label).toBeNull();
+	});
+
+	it('is a 404 for another family’s meter', async () => {
+		const res = await call('PATCH', otherToken, `/api/v1/home-assets/meters/${meterId}`, { label: 'Hijack' });
+		expect(res.status).toBe(404);
+		// And nothing changed on the real family's meter.
+		const mine = await call('GET', token, `/api/v1/home-assets/${assetId}/meters`);
+		expect(mine.body.meters.find((m: any) => m.id === meterId).label).toBeNull();
+	});
+
+	it('keeps a schedule’s meter reference and readings intact across an edit', async () => {
+		const created = await call('POST', token, `/api/v1/home-assets/${assetId}/schedules`, {
+			task: 'Change the impeller',
+			conditions: [{ kind: 'meter', meterId, every: 500 }],
+		});
+		expect(created.status).toBe(201);
+
+		const res = await call('PATCH', token, `/api/v1/home-assets/meters/${meterId}`, { label: 'Hours', unit: 'mi' });
+		expect(res.status).toBe(200);
+
+		const care = await call('GET', token, `/api/v1/home-assets/${assetId}/care`);
+		const schedule = care.body.schedules.find((s: any) => s.id === created.body.schedule.id);
+		// The condition still names the same meter id...
+		expect(schedule.conditions[0].meterId).toBe(meterId);
+		// ...and now reads in the corrected unit.
+		expect(schedule.status.conditions[0].label).toContain('mi');
+		expect(care.body.meters.find((m: any) => m.id === meterId).readings).toHaveLength(2);
+	});
+});
+
 describe('home care: OCR and search (#69)', () => {
 	let token = '';
 	let mazdaId = 0;

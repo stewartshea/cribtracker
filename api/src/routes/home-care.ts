@@ -21,8 +21,8 @@ import {
 	assetFor, householdIdFor, shapeAsset, type AssetRow,
 } from '../home-assets';
 import {
-	METER_KINDS, shapeMeter, todayIn, validateMeterUnit,
-	type Meter, type MeterReading, type MeterReadingRow, type MeterRow,
+	METER_KINDS, isMeterKind, shapeMeter, todayIn, validateMeterUnit,
+	type Meter, type MeterKind, type MeterReading, type MeterReadingRow, type MeterRow,
 } from '../meters';
 import {
 	evaluateSchedule, parseScheduleConditions, parseScheduleMatch, statusLine,
@@ -472,6 +472,62 @@ careRoutes.post('/:id{[0-9]+}/meters', zValidator('json', createMeterSchema), as
 	})).rows[0] as MeterRow;
 	const today = await todayForAsset(ctx.db, asset);
 	return c.json({ meter: shapeMeter(row, [], today) }, 201);
+});
+
+/**
+ * Edit a meter's label and unit (#113).
+ *
+ * A meter is its own labelled record: the label is what the asset page and the
+ * KPI strip show, and the unit is what a meter trigger counts in. Both are
+ * corrections a family actually needs ("it's miles, not km").
+ *
+ * `kind` is deliberately *not* mutable. Kind fixes the unit vocabulary and the
+ * meaning of every reading already stored against the meter: reinterpreting an
+ * odometer's 82,000 as run hours, or a meter trigger's "every 8,000" as
+ * something else, would silently rewrite history and every schedule that points
+ * at it. A request that tries to change it is refused with a 400 rather than
+ * quietly ignored, and a wrong-kind meter is recreated instead. Because kind
+ * never moves, the one-meter-per-kind-per-asset rule holds by construction.
+ */
+const updateMeterSchema = z.object({
+	kind: z.enum(METER_KINDS).optional(),
+	unit: z.string().trim().min(1).max(20).optional(),
+	label: z.string().trim().max(80).nullable().optional(),
+});
+
+careRoutes.patch('/meters/:meterId{[0-9]+}', zValidator('json', updateMeterSchema), async (c) => {
+	const ctx = await familyContext(c);
+	if (!ctx) return c.json({ error: 'Not a member of any family' }, 403);
+	const meter = (await ctx.db.execute({
+		sql: 'SELECT * FROM asset_meters WHERE id = ? AND household_id = ? LIMIT 1',
+		args: [Number(c.req.param('meterId')), ctx.householdId],
+	})).rows[0] as MeterRow | undefined;
+	if (!meter) return c.json({ error: 'Meter not found' }, 404);
+
+	const body = c.req.valid('json');
+	const kind: MeterKind = isMeterKind(meter.kind) ? meter.kind : 'count';
+	if (body.kind !== undefined && body.kind !== kind) {
+		return c.json({ error: 'A meter’s kind cannot be changed. Add a new meter instead.' }, 400);
+	}
+
+	// A unit change is validated against the meter's own kind, exactly as
+	// creation is, so the unit can never drift outside its vocabulary.
+	const unit = body.unit === undefined ? meter.unit : body.unit.trim();
+	const unitError = validateMeterUnit(kind, unit);
+	if (unitError) return c.json({ error: unitError }, 400);
+
+	const label =
+		body.label === undefined ? meter.label : body.label === null ? null : body.label.trim() || null;
+
+	await ctx.db.execute({
+		sql: 'UPDATE asset_meters SET unit = ?, label = ?, updated_at = ? WHERE id = ? AND household_id = ?',
+		args: [unit, label, new Date().toISOString(), meter.id, ctx.householdId],
+	});
+
+	const asset = await assetFor(ctx.db, Number(meter.asset_id), ctx.householdId);
+	const today = await todayForAsset(ctx.db, asset);
+	const meters = await loadMeters(ctx.db, Number(meter.asset_id), today);
+	return c.json({ meter: meters.find((m) => m.id === Number(meter.id)) ?? null });
 });
 
 const readingSchema = z.object({

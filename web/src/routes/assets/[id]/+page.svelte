@@ -58,6 +58,7 @@
 	let receiptInputEl: HTMLInputElement | null = null;
 	let uploadingReceipt = false;
 	let showMeterForm = false;
+	let editingMeterId: number | null = null;
 	let readingMeterId: number | null = null;
 	let readingValue = '';
 	let readingDate = '';
@@ -355,15 +356,50 @@
 		}
 	}
 
-	async function addMeter() {
+	/** Open the meter form in "add" mode, with the defaults reset. */
+	function startAddMeter() {
+		editingMeterId = null;
+		meterKind = 'distance';
+		meterUnit = 'km';
+		meterLabel = '';
+		showMeterForm = true;
+	}
+
+	/** Open the meter form in "edit" mode, pre-filled from the meter (#113). */
+	function startEditMeter(meter: Meter) {
+		editingMeterId = meter.id;
+		meterKind = meter.kind;
+		meterUnit = meter.unit;
+		meterLabel = meter.label ?? '';
+		showMeterForm = true;
+	}
+
+	function cancelMeterForm() {
+		showMeterForm = false;
+		editingMeterId = null;
+		meterLabel = '';
+	}
+
+	/**
+	 * Save the meter form: create a new meter, or update the one being edited.
+	 * A meter's kind is fixed at creation, so only label and unit are sent on
+	 * edit — the readings and any schedule pointing at the meter id survive.
+	 */
+	async function saveMeter() {
 		try {
-			await assetsAPI.addMeter(assetId, { kind: meterKind, unit: meterUnit.trim(), label: meterLabel.trim() || null });
+			if (editingMeterId !== null) {
+				await assetsAPI.updateMeter(editingMeterId, { unit: meterUnit.trim(), label: meterLabel.trim() || null });
+				notify('Meter updated.');
+			} else {
+				await assetsAPI.addMeter(assetId, { kind: meterKind, unit: meterUnit.trim(), label: meterLabel.trim() || null });
+				notify('Meter added.');
+			}
 			showMeterForm = false;
+			editingMeterId = null;
 			meterLabel = '';
-			notify('Meter added.');
 			await load();
 		} catch (e: any) {
-			fail(e?.response?.data?.error || 'Could not add the meter.');
+			fail(e?.response?.data?.error || (editingMeterId !== null ? 'Could not update the meter.' : 'Could not add the meter.'));
 		}
 	}
 
@@ -633,24 +669,28 @@
 				<section class="bg-surface rounded-xl shadow-sm border border-line-soft p-4" data-testid="asset-meters">
 					<div class="flex items-center justify-between gap-2 mb-3">
 						<h2 class="font-display font-semibold text-lg text-ink">Meters</h2>
-						<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => (showMeterForm = !showMeterForm)}>
+						<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-ink-soft hover:text-ink" on:click={() => (showMeterForm ? cancelMeterForm() : startAddMeter())}>
 							{showMeterForm ? 'Cancel' : '+ Add a meter'}
 						</button>
 					</div>
 
 					{#if showMeterForm}
-						<div class="bg-surface2 border border-line-soft rounded-lg p-3 mb-3 grid gap-2 sm:grid-cols-3">
+						<div class="bg-surface2 border border-line-soft rounded-lg p-3 mb-3 grid gap-2 sm:grid-cols-3" data-testid="meter-form">
 							<label class="text-sm text-ink-soft">
 								Kind
 								<select
-									class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink"
+									class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink disabled:opacity-60"
 									bind:value={meterKind}
+									disabled={editingMeterId !== null}
 									on:change={() => (meterUnit = meterKind === 'distance' ? 'km' : meterKind === 'time' ? 'h' : 'cycles')}
 								>
 									<option value="distance">Distance (odometer)</option>
 									<option value="time">Hours (run time)</option>
 									<option value="count">Count (cycles, loads)</option>
 								</select>
+								{#if editingMeterId !== null}
+									<span class="block text-xs text-ink-soft mt-1">Kind is fixed once a meter exists.</span>
+								{/if}
 							</label>
 							<label class="text-sm text-ink-soft">
 								Unit
@@ -670,7 +710,7 @@
 								<input class="w-full h-9 mt-1 px-3 border border-line rounded-md bg-page text-ink" bind:value={meterLabel} placeholder="Odometer" />
 							</label>
 							<div class="sm:col-span-3 flex justify-end">
-								<button type="button" class="h-9 px-4 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={addMeter}>Add meter</button>
+								<button type="button" class="h-9 px-4 rounded-md bg-primary text-on-primary text-sm font-semibold" on:click={saveMeter}>{editingMeterId !== null ? 'Save changes' : 'Add meter'}</button>
 							</div>
 						</div>
 					{/if}
@@ -695,9 +735,12 @@
 												<p class="text-xs text-ink-soft mt-1">≈ {formatNumber(meter.estimate.value)} {meter.unit} today (estimated)</p>
 											{/if}
 										</div>
-										<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent shrink-0" on:click={() => { readingMeterId = readingMeterId === meter.id ? null : meter.id; readingValue = ''; }}>
-											{readingMeterId === meter.id ? 'Cancel' : 'Add reading'}
-										</button>
+										<div class="flex items-center gap-2 shrink-0">
+											<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent" data-testid="meter-edit" on:click={() => startEditMeter(meter)}>Edit</button>
+											<button type="button" class="h-9 px-3 rounded-md border border-line text-sm text-accent" on:click={() => { readingMeterId = readingMeterId === meter.id ? null : meter.id; readingValue = ''; }}>
+												{readingMeterId === meter.id ? 'Cancel' : 'Add reading'}
+											</button>
+										</div>
 									</div>
 									{#if readingMeterId === meter.id}
 										<div class="flex flex-wrap gap-2 mt-3 items-end">
