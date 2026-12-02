@@ -502,19 +502,22 @@
 		</div>
 
 		{#if $overdueReminders.length > 0}
-			<div class="bg-danger border border-danger text-danger-text rounded-lg px-4 py-3 mb-4 flex items-center justify-between gap-3" data-testid="reminders-banner">
+			<div class="bg-danger border border-danger text-danger-text rounded-lg px-4 py-3 mb-4 flex items-start justify-between gap-3" data-testid="reminders-banner">
 				<div>
 					<p class="text-sm font-semibold">Reminders</p>
-					<p class="text-xs">
-						{#each $overdueReminders as o}
-							{#if o.kind === 'inactivity'}
-								{@const what = o.conditions?.length ? reminderPhrase(o.conditions, o.match) : reminderNoun(o.category)}
-								<span class="capitalize">no {what} in {o.hours}h{o.since ? ` (since ${new Date(o.since).toLocaleString(undefined, zonedOptions())})` : ' (never recorded)'}</span>
-							{:else}
-								<span>{o.label || o.category} — every {o.intervalDays}d{o.since ? ` (last {new Date(o.since).toLocaleString(undefined, zonedOptions())})` : ' (never done)'}</span>
-							{/if}{o !== $overdueReminders[$overdueReminders.length - 1] ? ' · ' : ''}
+					<ul class="text-xs space-y-0.5 mt-0.5">
+						{#each $overdueReminders as o (o.id)}
+							<li>
+								{#if o.kind === 'inactivity'}
+									{@const what = o.conditions?.length ? reminderPhrase(o.conditions, o.match) : reminderNoun(o.category)}
+									<span class="capitalize">no {what} in {o.hours}h{o.since ? ` (since ${new Date(o.since).toLocaleString(undefined, zonedOptions())})` : ' — never recorded'}</span>
+								{:else}
+									<span>{o.label || o.category} — every {o.intervalDays}d{o.since ? ` (last ${new Date(o.since).toLocaleString(undefined, zonedOptions())})` : ' — never done'}</span>
+								{/if}
+								<span class="opacity-80"> · set by {o.createdByName ?? 'a caregiver'}</span>
+							</li>
 						{/each}
-					</p>
+					</ul>
 				</div>
 				<a href="/notifications" class="bg-danger text-danger-text px-3 py-2 rounded-md text-sm font-semibold shrink-0">View</a>
 			</div>
