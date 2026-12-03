@@ -8,7 +8,7 @@ the hosted version of CribTracker. If you self-host, none of this applies to you
 your data never leaves your own hardware, and there is nothing to policy about.
 
 It is written to be read, not to hide behind. If anything here is unclear,
-[open an issue](https://github.com/stewartshea/nido/issues) and ask.
+[open an issue](https://github.com/stewartshea/cribtracker/issues) and ask.
 
 ## What we store
 
@@ -77,15 +77,15 @@ your family chose to set fired. It is never because we want your attention.
 ## Who runs this
 
 My CribTracker is operated by the maintainer of
-[stewartshea/nido](https://github.com/stewartshea/nido), one person, in their
+[stewartshea/cribtracker](https://github.com/stewartshea/cribtracker), one person, in their
 evenings. The code is Apache-2.0 and auditable end to end — if you want to know
 exactly what the server does with a request, you can
-[read it](https://github.com/stewartshea/nido).
+[read it](https://github.com/stewartshea/cribtracker).
 
 ## Changes to this policy
 
 If this policy ever changes, the change lands in
-[this repository](https://github.com/stewartshea/nido) first, in the open,
+[this repository](https://github.com/stewartshea/cribtracker) first, in the open,
 before it takes effect. Material changes will be called out on this page — not
 quietly edited.
 

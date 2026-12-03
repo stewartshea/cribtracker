@@ -1,4 +1,4 @@
-name: Build and deploy Nido site
+name: Build and deploy CribTracker site
 
 on:
   workflow_dispatch:

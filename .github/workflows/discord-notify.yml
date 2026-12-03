@@ -2,7 +2,7 @@ name: Discord Notifications
 
 on:
   workflow_run:
-    workflows: ["Build Nido containers", "Preview environment", "Deploy Nido docs", "Release"]
+    workflows: ["Build CribTracker containers", "Preview environment", "Build and deploy CribTracker site", "Release"]
     types:
       - completed
   push:

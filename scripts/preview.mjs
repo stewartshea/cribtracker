@@ -37,7 +37,7 @@ const RENDER_DIR = join(PREVIEW_DIR, '.render');
 // that ever goes in a preview hostname.
 const HOST_SUFFIX = 'previews.dev.nido-app.ca';
 
-const IMAGE_REPO = 'ghcr.io/stewartshea/nido';
+const IMAGE_REPO = `ghcr.io/${(process.env.GITHUB_REPOSITORY || 'stewartshea/cribtracker').toLowerCase()}`;
 
 function fail(message) {
   console.error(`\npreview: ${message}\n`);

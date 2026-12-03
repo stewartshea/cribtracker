@@ -9,13 +9,13 @@
  * are copy, not chrome, and are not wired through here.
  */
 
-export const REPO = 'stewartshea/nido';
+export const REPO = 'stewartshea/cribtracker';
 export const REPO_URL = `https://github.com/${REPO}`;
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
 export const SECURITY_ADVISORY_URL = `${REPO_URL}/security/advisories/new`;
-export const IMAGES_URL = 'https://github.com/stewartshea/nido/pkgs/container/nido';
+export const IMAGES_URL = 'https://github.com/stewartshea/cribtracker/pkgs/container/cribtracker';
 
 /**
  * The hosted option, for people who would rather not run Docker. It is the
@@ -26,11 +26,11 @@ export const IMAGES_URL = 'https://github.com/stewartshea/nido/pkgs/container/ni
 export const HOSTED_URL = 'https://my.cribtracker.ca';
 
 /**
- * The path the site is served under — `/nido` for the GitHub Pages project
- * site, `/` for a user site or custom domain. Owned here so `astro.config.mjs`
- * and page content resolve the prefix from one place.
+ * The path the site is served under — `/cribtracker` for the GitHub Pages
+ * project site, `/` for a user site or custom domain. Owned here so
+ * `astro.config.mjs` and page content resolve the prefix from one place.
  */
-export const SITE_BASE = process.env.SITE_BASE ?? '/nido';
+export const SITE_BASE = process.env.SITE_BASE ?? '/cribtracker';
 
 /**
  * Build a base-prefixed URL for a docs route.

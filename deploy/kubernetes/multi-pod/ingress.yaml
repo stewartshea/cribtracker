@@ -9,7 +9,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: nido.example.com
+    - host: cribtracker.example.com
       http:
         paths:
           - path: /

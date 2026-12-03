@@ -8,7 +8,7 @@ description: What CribTracker encrypts, what it does not, and the things worth k
 Please open a **private security advisory** rather than a public issue.
 
 <div class="ct-card ct-card--edge" style="margin:1.5rem 0">
-	<a href="https://github.com/stewartshea/nido/security/advisories/new" rel="noopener">Open a private security advisory →</a>
+	<a href="https://github.com/stewartshea/cribtracker/security/advisories/new" rel="noopener">Open a private security advisory →</a>
 </div>
 
 ## The master key
@@ -119,4 +119,4 @@ front door than a hardening exercise.
 
 ## License
 
-[Apache-2.0](https://github.com/stewartshea/nido/blob/main/LICENSE).
+[Apache-2.0](https://github.com/stewartshea/cribtracker/blob/main/LICENSE).

@@ -1,4 +1,4 @@
-name: Build Nido containers
+name: Build CribTracker containers
 
 on:
   workflow_dispatch: 

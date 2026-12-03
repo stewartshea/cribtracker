@@ -6,7 +6,7 @@ description: The short version — My CribTracker is free and open source softwa
 These terms cover **My CribTracker** ([my.cribtracker.ca](https://my.cribtracker.ca)), the
 hosted version of CribTracker. If you self-host CribTracker, this page does not apply to you
 at all — the software on your own hardware is yours, under the
-[Apache-2.0 license](https://github.com/stewartshea/nido).
+[Apache-2.0 license](https://github.com/stewartshea/cribtracker).
 
 They are written to be read. The legal bits are at the bottom; the whole page
 is short on purpose.
@@ -14,7 +14,7 @@ is short on purpose.
 ## The short version
 
 - **My CribTracker is free and open source software.** The code is
-  [Apache-2.0](https://github.com/stewartshea/nido). You are not paying for it,
+  [Apache-2.0](https://github.com/stewartshea/cribtracker). You are not paying for it,
   and nothing about your account depends on paying for anything.
 - **Use it as you like.** Log what you want, invite who you want, export or
   delete anything any time. There is no fine print gating the features.
@@ -67,7 +67,7 @@ the single most useful thing you can do.
 
 My CribTracker is free, and it can go away. No account is promised forever. Before
 that ever happens, there will be notice on this site and on
-[the repository](https://github.com/stewartshea/nido) — and because exports
+[the repository](https://github.com/stewartshea/cribtracker) — and because exports
 work any time, you will never be trapped.
 
 ## The legal bits
@@ -84,7 +84,7 @@ work any time, you will never be trapped.
   **loss of data** — arising from or in connection with the use of the
   software or the My CribTracker service.
 - **Changes.** These terms live in the
-  [CribTracker repository](https://github.com/stewartshea/nido), in the open. If they
+  [CribTracker repository](https://github.com/stewartshea/cribtracker), in the open. If they
   change, the change lands there first.
 
 *Last updated: October 2026.*

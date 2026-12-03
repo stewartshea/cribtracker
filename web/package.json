@@ -1,7 +1,7 @@
 {
   "name": "@nido/web",
   "version": "0.1.0",
-  "description": "Web client for the Nido app",
+  "description": "Web client for CribTracker",
   "private": true,
   "scripts": {
     "dev": "vite dev",
@@ -15,7 +15,7 @@
     "test:e2e": "playwright test"
   },
   "keywords": [
-    "nido",
+    "cribtracker",
     "web",
     "sveltekit",
     "typescript"
@@ -24,13 +24,13 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/stewartshea/nido.git",
+    "url": "git+https://github.com/stewartshea/cribtracker.git",
     "directory": "web"
   },
   "bugs": {
-    "url": "https://github.com/stewartshea/nido/issues"
+    "url": "https://github.com/stewartshea/cribtracker/issues"
   },
-  "homepage": "https://github.com/stewartshea/nido#readme",
+  "homepage": "https://github.com/stewartshea/cribtracker#readme",
   "type": "module",
   "dependencies": {
     "@fontsource/fira-mono": "^4.5.10",

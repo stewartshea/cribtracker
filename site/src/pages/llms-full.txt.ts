@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
 		return `# ${title}\n\n${description}${body}\n\nSource: ${site}${base}/${entry.id === 'index' ? '' : `${entry.id}/`}`;
 	});
 
-	const header = `# CribTracker — full documentation\n\n> A free, open source tracker for the things you care for and keep — feeds, diapers, sleep, growth, milestones, vaccinations, appointments, journal, inventory, and home asset maintenance, plus an embedded MCP server for AI agents.\n>\n> This file concatenates the CribTracker documentation. Source: https://github.com/stewartshea/nido — License: Apache-2.0.`;
+	const header = `# CribTracker — full documentation\n\n> A free, open source tracker for the things you care for and keep — feeds, diapers, sleep, growth, milestones, vaccinations, appointments, journal, inventory, and home asset maintenance, plus an embedded MCP server for AI agents.\n>\n> This file concatenates the CribTracker documentation. Source: https://github.com/stewartshea/cribtracker — License: Apache-2.0.`;
 
 	const text = [header, ...parts].join('\n\n---\n\n');
 	return new Response(`${text}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

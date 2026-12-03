@@ -23,7 +23,7 @@ spec:
             - name: backup
               # The API image ships dist/backup-cli.js; the cron entrypoint
               # overrides the normal `npm start` CMD.
-              image: nido/api:latest
+              image: ghcr.io/stewartshea/cribtracker/api:latest
               imagePullPolicy: IfNotPresent
               command:
                 - node

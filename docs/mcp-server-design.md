@@ -1,6 +1,6 @@
 # CribTracker MCP server — design
 
-Status: draft for review (issue [#83](https://github.com/stewartshea/nido/issues/83))
+Status: draft for review (issue [#83](https://github.com/stewartshea/cribtracker/issues/83))
 Scope: v1 (embedded, token-authenticated, tools + one resource)
 
 ## Summary

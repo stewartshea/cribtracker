@@ -1,7 +1,7 @@
 {
   "name": "nido",
   "version": "0.1.0",
-  "description": "Self-hosted newborn and infant tracker: feeds, diapers, sleep, growth, milestones and vaccinations, shared with the caregivers in your family",
+  "description": "Self-hosted family and home care tracker: feeds, diapers, sleep, growth, milestones, vaccinations, inventory, and home maintenance",
   "private": true,
   "workspaces": [
     "api",
@@ -34,10 +34,10 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/stewartshea/nido.git"
+    "url": "git+https://github.com/stewartshea/cribtracker.git"
   },
   "bugs": {
-    "url": "https://github.com/stewartshea/nido/issues"
+    "url": "https://github.com/stewartshea/cribtracker/issues"
   },
-  "homepage": "https://github.com/stewartshea/nido#readme"
+  "homepage": "https://github.com/stewartshea/cribtracker#readme"
 }

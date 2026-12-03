@@ -19,7 +19,7 @@ spec:
         - name: backup
           # The API image already ships dist/backup-cli.js, so no extra image is
           # needed to make a snapshot.
-          image: nido/api:latest
+          image: ghcr.io/stewartshea/cribtracker/api:latest
           imagePullPolicy: IfNotPresent
           command:
             - node
