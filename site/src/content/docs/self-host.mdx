@@ -1,17 +1,17 @@
 ---
-title: Self-hosting Nido
-description: Run Nido on your own hardware. Free forever, no account, no telemetry — and the version that keeps working when everything else goes away.
+title: Self-hosting CribTracker
+description: Run CribTracker on your own hardware. Free forever, no account, no telemetry — and the version that keeps working when everything else goes away.
 ---
 
 import { withBase } from '../../site.config';
 
-<div class="nido-card nido-card--edge" style="margin:0 0 1.75rem">
+<div class="ct-card ct-card--edge" style="margin:0 0 1.75rem">
 	<p style="margin:0">
-		<strong>Nido is free and open source.</strong> No feature is locked,
+		<strong>CribTracker is free and open source.</strong> No feature is locked,
 		whether you self-host or use the
-		<a href={withBase('my-nido/')}>My Nido</a>. This page is about running
+		<a href={withBase('my-cribtracker/')}>My CribTracker</a>. This page is about running
 		it yourself, which is the better option when you can — and it is not
-		difficult. If you can run Docker, you can run Nido.
+		difficult. If you can run Docker, you can run CribTracker.
 	</p>
 </div>
 
@@ -26,15 +26,15 @@ import { withBase } from '../../site.config';
   expire, because the only thing it depends on is hardware you already own.
 - **Photos under your control.** Stored in a directory on your disk, not in
   someone's object store.
-- **The master key is yours.** The single most important thing in a Nido
+- **The master key is yours.** The single most important thing in a CribTracker
   install is a value only you hold, and you can back it up independently of
-  anything else. [My Nido](./my-nido/) cannot offer that.
+  anything else. [My CribTracker](./my-cribtracker/) cannot offer that.
 
 ## What you take on
 
 Honesty about the trade-off, because a self-hosted tool pushes work onto you:
 
-| Nido handles | You handle |
+| CribTracker handles | You handle |
 | --- | --- |
 | Keeping the app working | Keeping the **host** patched and running |
 | Encrypting the database at rest | Backing up the volume **and the master key** |
@@ -55,20 +55,25 @@ docker compose up -d
 Then open [http://localhost:3001](http://localhost:3001). The API health check
 is on [http://localhost:3000/health](http://localhost:3000/health).
 
-`init-env.sh` generates `NIDO_MASTER_KEY` and `JWT_SECRET` with
+`init-env.sh` generates `CRIBTRACKER_MASTER_KEY` and `JWT_SECRET` with
 `openssl rand -hex 32`, writes a `.env` at mode `0600`, and **refuses to
 overwrite an existing file**. That refusal protects the only copy of your key.
+
+New installs use the `CRIBTRACKER_*` names. An install made before the rebrand
+can keep its legacy variables — `NIDO_MASTER_KEY`, `NIDO_DATA_DIR`,
+`NIDO_BLOB_DIR`, and the `NIDO_BACKUP_*` settings — because the server still
+accepts them, so an existing `.env` needs no change.
 
 Full detail, including the `deploy/docker-compose/` variant for a server:
 [Installation →](./getting-started/installation/).
 
 ## Back up the key first
 
-<div class="nido-card nido-card--edge nido-card--alert" style="margin:1.75rem 0">
+<div class="ct-card ct-card--edge ct-card--alert" style="margin:1.75rem 0">
 	<p style="margin:0 0 .6rem"><strong>The one thing to do before you log in.</strong></p>
 	<p style="margin:0">
 		<em>Every family's database is encrypted with a key derived from
-		<code>NIDO_MASTER_KEY</code>. It cannot be recovered and it cannot be
+		<code>CRIBTRACKER_MASTER_KEY</code>. It cannot be recovered and it cannot be
 		rotated.</em> If you lose it, the data is unrecoverable — with no error to
 		warn you first. If you change it later, the same thing happens to every
 		family.
@@ -76,7 +81,7 @@ Full detail, including the `deploy/docker-compose/` variant for a server:
 </div>
 
 ```bash
-grep NIDO_MASTER_KEY /path/to/nido/.env
+grep CRIBTRACKER_MASTER_KEY /path/to/nido/.env
 ```
 
 Put that value in a password manager, **somewhere other than the data volume**.
@@ -88,7 +93,7 @@ and includes a restore you should test once.
 
 - **Docker** with Compose v2 — the only hard requirement
 - Roughly 1 GB for the images, plus whatever your photos need. Years of daily
-  photos will dwarf every database Nido writes.
+  photos will dwarf every database CribTracker writes.
 - Node.js 22+ only if you plan to run the services outside containers
 
 You do **not** need a domain, a public IP, or a TLS certificate to start.
@@ -112,17 +117,17 @@ Traefik and nginx configs — and one of them is a footgun to avoid.
 
 ## The honest short answer
 
-Nido is free because there is nothing to charge for. The software is
+CribTracker is free because there is nothing to charge for. The software is
 [Apache-2.0](https://github.com/stewartshea/nido), your data never leaves the
 machine you installed it on, and there is no revenue model attached to it. That
-holds for [My Nido](./my-nido/) too — it is free, it has no paid
+holds for [My CribTracker](./my-cribtracker/) too — it is free, it has no paid
 tiers, and it runs the same code.
 
 If it saves you time, the project accepts
 [sponsorship](./support/) — which buys maintainer time and nothing else.
 No feature is behind it, and none ever will be.
 
-<div class="nido-card nido-card--edge" style="margin-top:1.75rem">
+<div class="ct-card ct-card--edge" style="margin-top:1.75rem">
 	<p style="margin:0 0 .6rem"><strong>Prefer to read the code first?</strong></p>
 	<p style="margin:0">
 		The whole application is

@@ -1,21 +1,21 @@
 ---
 title: Reverse proxy & TLS
-description: Put Nido behind a domain with Caddy, Traefik or nginx.
+description: Put CribTracker behind a domain with Caddy, Traefik or nginx.
 ---
 
-Nido speaks plain HTTP on ports `3000` (API) and `3001` (web). Terminating TLS
+CribTracker speaks plain HTTP on ports `3000` (API) and `3001` (web). Terminating TLS
 is the job of a reverse proxy in front of it.
 
 ## What to set
 
-Three values, and getting them wrong is the usual reason a proxied Nido appears
+Three values, and getting them wrong is the usual reason a proxied CribTracker appears
 to work but cannot log in.
 
 | Variable | Value behind a proxy |
 | --- | --- |
-| `ALLOWED_HOSTS` | Your public hostname, e.g. `nido.example.com`. Defaults to `localhost`; IPs are always allowed. |
+| `ALLOWED_HOSTS` | Your public hostname, e.g. `cribtracker.example.com`. Defaults to `localhost`; IPs are always allowed. |
 | `API_PROXY_TARGET` | Where the **web container** forwards `/api`. Inside Compose: `http://api:3000`. |
-| `PUBLIC_URL` | The public origin, e.g. `https://nido.example.com` — **not** localhost. Used to build verification and password-reset links. |
+| `PUBLIC_URL` | The public origin, e.g. `https://cribtracker.example.com` — **not** localhost. Used to build verification and password-reset links. |
 
 `PUBLIC_URL` is the one that quietly breaks onboarding. Set to `localhost` and
 your parent's verification email contains a link that only works on the server.
@@ -27,7 +27,7 @@ same-origin at `/api/v1`, and the web container proxies it to the API. No CORS,
 one certificate, one hostname.
 
 ```text
-nido.example.com {
+cribtracker.example.com {
 	reverse_proxy 127.0.0.1:3001
 }
 ```
@@ -46,9 +46,9 @@ origin. The extra moving parts buy nothing here.
 ```yaml
 labels:
   - traefik.enable=true
-  - traefik.http.routers.nido.rule=Host(`nido.example.com`)
-  - traefik.http.routers.nido.tls.certresolver=letsencrypt
-  - traefik.http.services.nido.loadbalancer.server.port=3001
+  - traefik.http.routers.cribtracker.rule=Host(`cribtracker.example.com`)
+  - traefik.http.routers.cribtracker.tls.certresolver=letsencrypt
+  - traefik.http.services.cribtracker.loadbalancer.server.port=3001
 ```
 
 ## nginx
@@ -56,10 +56,10 @@ labels:
 ```nginx
 server {
 	listen 443 ssl http2;
-	server_name nido.example.com;
+	server_name cribtracker.example.com;
 
-	ssl_certificate     /etc/letsencrypt/live/nido.example.com/fullchain.pem;
-	ssl_certificate_key /etc/letsencrypt/live/nido.example.com/privkey.pem;
+	ssl_certificate     /etc/letsencrypt/live/cribtracker.example.com/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/cribtracker.example.com/privkey.pem;
 
 	location / {
 		proxy_pass http://127.0.0.1:3001;
@@ -79,7 +79,7 @@ The `Host` header matters — it is what `ALLOWED_HOSTS` is checked against.
 ## Split origins (if you must)
 
 ```text
-nido.example.com {
+cribtracker.example.com {
 	reverse_proxy 127.0.0.1:3001
 }
 
@@ -93,10 +93,10 @@ API. Only choose this if you need the API reachable independently.
 
 ## Exposing it to the internet
 
-Nido is designed to be self-hosted, not to be hardened for the open internet.
+CribTracker is designed to be self-hosted, not to be hardened for the open internet.
 If you put it on a public hostname:
 
-- **Use a real domain and TLS.** Nido handles session JWTs; do not put it
+- **Use a real domain and TLS.** CribTracker handles session JWTs; do not put it
   behind plain HTTP.
 - **Turn off open registration.** `SIGNUP_ENABLED=false`.
 - **Do not expose port `3000` publicly.** It is only reachable internally under

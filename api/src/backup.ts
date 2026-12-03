@@ -1,5 +1,5 @@
 // backup.ts
-// Consistent, encryption-preserving backup of a Nido data directory.
+// Consistent, encryption-preserving backup of a CribTracker data directory.
 //
 // Why this is not `tar` over the data dir: the databases are WAL-mode
 // SQLCipher files. Recent commits live in the `-wal` sidecar until a
@@ -164,7 +164,7 @@ export function decryptFile(source: string, dest: string, passphrase: string): v
   const raw = fs.readFileSync(source);
   const header = CIPHER_MAGIC.length + SALT_BYTES + IV_BYTES + TAG_BYTES;
   if (raw.subarray(0, CIPHER_MAGIC.length).compare(CIPHER_MAGIC) !== 0) {
-    throw new Error('not a Nido encrypted backup (bad magic)');
+    throw new Error('not a CribTracker encrypted backup (bad magic)');
   }
   let offset = CIPHER_MAGIC.length;
   const salt = raw.subarray(offset, (offset += SALT_BYTES));
@@ -223,7 +223,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
 
     const manifestPath = path.join(workDir, 'MANIFEST.json');
     if (!fs.existsSync(manifestPath)) {
-      throw new Error('MANIFEST.json missing from archive — not a Nido backup');
+      throw new Error('MANIFEST.json missing from archive — not a CribTracker backup');
     }
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as BackupManifest;
 
@@ -273,7 +273,11 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
 export async function backupDataDir(options: BackupOptions): Promise<BackupResult> {
   const started = Date.now();
   const dataDir = options.dataDir ?? getDataDir();
-  const blobDir = options.blobDir ?? process.env.NIDO_BLOB_DIR ?? path.join(dataDir, 'blobs');
+  const blobDir =
+    options.blobDir ??
+    process.env.CRIBTRACKER_BLOB_DIR ??
+    process.env.NIDO_BLOB_DIR ??
+    path.join(dataDir, 'blobs');
   const masterKeyHex = options.masterKeyHex ?? getMasterKeyHex();
   const now = options.now ?? new Date();
   const stamp = now.toISOString().replace(/[:.]/g, '-');
@@ -366,7 +370,7 @@ export async function backupDataDir(options: BackupOptions): Promise<BackupResul
       size: fs.statSync(manifestPath).size,
     });
 
-    const archivePath = path.join(options.destinationDir, `nido-backup-${stamp}.tar.gz`);
+    const archivePath = path.join(options.destinationDir, `cribtracker-backup-${stamp}.tar.gz`);
     await writeTarGz(tarEntries, archivePath);
     if (options.passphrase) encryptFile(archivePath, archivePath, options.passphrase);
 
@@ -386,12 +390,12 @@ export async function backupDataDir(options: BackupOptions): Promise<BackupResul
   }
 }
 
-export const BACKUP_GLOB = /^nido-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.tar\.gz$/;
+export const BACKUP_GLOB = /^(?:cribtracker|nido)-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.tar\.gz$/;
 
 /**
- * Delete the oldest `nido-backup-*.tar.gz` files, keeping only the `keep`
- * newest, so an unattended cron job cannot fill its volume. Returns the
- * archives that were removed.
+ * Delete the oldest `cribtracker-backup-*.tar.gz` (and legacy `nido-backup-*.tar.gz`)
+ * files, keeping only the `keep` newest, so an unattended cron job cannot fill
+ * its volume. Returns the archives that were removed.
  */
 export function pruneBackups(backupDir: string, keep: number): string[] {
   const archives = fs

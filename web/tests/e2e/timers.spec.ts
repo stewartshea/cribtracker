@@ -88,7 +88,7 @@ test('timer: a timer running for hours is not discarded as stale', async ({ page
 
 	// Rewind the stored start to five hours ago — past the three-hour stale
 	// limit that used to delete a running timer on sight.
-	const key = await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('nido.timer.feed.')) ?? null);
+	const key = await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('cribtracker.timer.feed.')) ?? null);
 	expect(key).not.toBeNull();
 	await page.evaluate((storageKey) => {
 		const startedAt = Date.now() - 5 * 60 * 60 * 1000;

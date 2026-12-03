@@ -68,7 +68,7 @@
 	let starredMemberId: number | null = null;
 
 	function starredKey(): string {
-		return `nido.starred.${$familyStore.activeFamilyId ?? 'none'}`;
+		return `cribtracker.starred.${$familyStore.activeFamilyId ?? 'none'}`;
 	}
 
 	function loadStarred() {
@@ -141,7 +141,7 @@
 			familyName = '';
 			newMemberName = '';
 			newBabyBirthDate = '';
-			if (browser) localStorage.setItem('nido.familyId', fam.familyId);
+			if (browser) localStorage.setItem('cribtracker.familyId', fam.familyId);
 			await loadFamilies();
 		} catch (err: any) {
 			fail(err.response?.data?.error || 'Failed to create your family.');
@@ -349,7 +349,7 @@
 			}
 			for (let i = localStorage.length - 1; i >= 0; i--) {
 				const k = localStorage.key(i);
-				if (k && /^nido\.timer\.\d+$/.test(k)) localStorage.removeItem(k);
+				if (k && /^(?:cribtracker|nido)\.timer\.\d+$/.test(k)) localStorage.removeItem(k);
 			}
 		}
 	});
@@ -359,7 +359,7 @@
 	});
 </script>
 
-<svelte:head><title>Family · Nido</title></svelte:head>
+<svelte:head><title>Family · CribTracker</title></svelte:head>
 
 <FeedbackToasts />
 
@@ -371,7 +371,7 @@
 		</div>
 		<div class="max-w-2xl mx-auto bg-surface rounded-lg shadow-card p-4 md:p-6">
 			<h2 class="text-2xl font-display font-semibold mb-2">Build your family</h2>
-			<p class="text-ink-soft mb-4">Nido is family-first. Start by naming your family — anyone you invite joins it.</p>
+			<p class="text-ink-soft mb-4">CribTracker is family-first. Start by naming your family — anyone you invite joins it.</p>
 			<form on:submit={buildFamily}>
 				<div class="mb-4">
 					<label for="family-name" class="block text-sm font-medium text-ink-soft mb-1">Family Name</label>

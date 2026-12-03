@@ -3,11 +3,22 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const VALID_KEY = '0123456789abcdef'.repeat(4);
 
-const ORIGINAL_MASTER_KEY = process.env.NIDO_MASTER_KEY;
+const ORIGINAL_CRIBTRACKER_KEY = process.env.CRIBTRACKER_MASTER_KEY;
+const ORIGINAL_LEGACY_KEY = process.env.NIDO_MASTER_KEY;
 
+function setEnv(name: string, value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
+/** The primary (rebranded) env var. */
 function setMasterKey(value: string | undefined) {
-  if (value === undefined) delete process.env.NIDO_MASTER_KEY;
-  else process.env.NIDO_MASTER_KEY = value;
+  setEnv('CRIBTRACKER_MASTER_KEY', value);
+}
+
+/** The pre-rebrand env var, kept working for existing deployments. */
+function setLegacyMasterKey(value: string | undefined) {
+  setEnv('NIDO_MASTER_KEY', value);
 }
 
 async function freshModule() {
@@ -21,13 +32,16 @@ async function readKey(): Promise<string> {
 }
 
 afterEach(() => {
-  setMasterKey(ORIGINAL_MASTER_KEY);
+  setEnv('CRIBTRACKER_MASTER_KEY', ORIGINAL_CRIBTRACKER_KEY);
+  setEnv('NIDO_MASTER_KEY', ORIGINAL_LEGACY_KEY);
   vi.resetModules();
 });
 
 describe('getMasterKeyHex', () => {
   beforeEach(() => {
     setMasterKey(VALID_KEY);
+    // Clear the legacy var so a test that unsets the new one really has no key.
+    setLegacyMasterKey(undefined);
   });
 
   it('returns a 64-hex key lowercased', async () => {
@@ -75,6 +89,18 @@ describe('getMasterKeyHex', () => {
       setMasterKey(value);
       await expect(readKey(), label).rejects.toThrow(/exactly 64 hex characters/);
     }
+  });
+
+  it('accepts the legacy NIDO_MASTER_KEY when the new var is unset', async () => {
+    setMasterKey(undefined);
+    setLegacyMasterKey(VALID_KEY);
+    await expect(readKey()).resolves.toBe(VALID_KEY);
+  });
+
+  it('prefers CRIBTRACKER_MASTER_KEY over the legacy NIDO_MASTER_KEY', async () => {
+    setMasterKey('f'.repeat(64));
+    setLegacyMasterKey(VALID_KEY);
+    await expect(readKey()).resolves.toBe('f'.repeat(64));
   });
 });
 

@@ -4,9 +4,10 @@
 //   restore  --archive FILE            decrypt + verify + install into the data dir
 //   prune    --dest DIR [--keep N]     delete old archives
 //
-// Secrets come from the environment: NIDO_MASTER_KEY (via db-core) and the
-// optional NIDO_BACKUP_PASSPHRASE for at-rest archive encryption. Non-zero
-// exit on failure so CronJob and cron surfaces the error.
+// Secrets come from the environment: CRIBTRACKER_MASTER_KEY / NIDO_MASTER_KEY
+// (via db-core) and the optional CRIBTRACKER_BACKUP_PASSPHRASE /
+// NIDO_BACKUP_PASSPHRASE for at-rest archive encryption. Non-zero exit on
+// failure so CronJob and cron surfaces the error.
 import { backupDataDir, pruneBackups, restoreBackup } from './backup';
 import { getDataDir } from './db-core';
 import { log } from './logger';
@@ -19,7 +20,10 @@ function flag(args: string[], name: string): string | undefined {
 
 function keepOrDefault(args: string[]): number {
   const raw = flag(args, 'keep');
-  const keep = raw === undefined ? Number(process.env.NIDO_BACKUP_KEEP ?? '14') : Number(raw);
+  const keep =
+    raw === undefined
+      ? Number(process.env.CRIBTRACKER_BACKUP_KEEP ?? process.env.NIDO_BACKUP_KEEP ?? '14')
+      : Number(raw);
   return Number.isNaN(keep) ? 14 : keep;
 }
 
@@ -29,9 +33,9 @@ async function main(): Promise<void> {
   try {
     switch (command) {
       case 'backup': {
-        const dest = flag(args, 'dest') ?? process.env.NIDO_BACKUP_DIR;
-        if (!dest) throw new Error('backup needs --dest DIR or NIDO_BACKUP_DIR');
-        const passphrase = process.env.NIDO_BACKUP_PASSPHRASE;
+        const dest = flag(args, 'dest') ?? process.env.CRIBTRACKER_BACKUP_DIR ?? process.env.NIDO_BACKUP_DIR;
+        if (!dest) throw new Error('backup needs --dest DIR or CRIBTRACKER_BACKUP_DIR');
+        const passphrase = process.env.CRIBTRACKER_BACKUP_PASSPHRASE ?? process.env.NIDO_BACKUP_PASSPHRASE;
         const result = await backupDataDir({
           destinationDir: dest,
           passphrase: passphrase || undefined,
@@ -46,7 +50,7 @@ async function main(): Promise<void> {
       case 'restore': {
         const archive = flag(args, 'archive');
         if (!archive) throw new Error('restore needs --archive FILE');
-        const passphrase = process.env.NIDO_BACKUP_PASSPHRASE;
+        const passphrase = process.env.CRIBTRACKER_BACKUP_PASSPHRASE ?? process.env.NIDO_BACKUP_PASSPHRASE;
         const restoreDir = getDataDir();
         const result = await restoreBackup({ archivePath: archive, restoreDir, passphrase: passphrase || undefined });
         log.info('restore verified and installed', {
@@ -57,8 +61,8 @@ async function main(): Promise<void> {
         break;
       }
       case 'prune': {
-        const dest = flag(args, 'dest') ?? process.env.NIDO_BACKUP_DIR;
-        if (!dest) throw new Error('prune needs --dest DIR or NIDO_BACKUP_DIR');
+        const dest = flag(args, 'dest') ?? process.env.CRIBTRACKER_BACKUP_DIR ?? process.env.NIDO_BACKUP_DIR;
+        if (!dest) throw new Error('prune needs --dest DIR or CRIBTRACKER_BACKUP_DIR');
         pruneBackups(dest, keepOrDefault(args));
         log.info('prune done', { event: 'backup_cli_prune' });
         break;

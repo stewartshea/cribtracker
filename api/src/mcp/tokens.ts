@@ -13,7 +13,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { ensureRegistry } from '../namespaces';
 
 /** Fixed prefix so a leaked token is greppable and non-MCP credentials are rejected before any DB read. */
-export const MCP_TOKEN_PREFIX = 'nido_mcp_';
+export const MCP_TOKEN_PREFIX = 'cribtracker_mcp_';
+/** Legacy prefix kept accepted so previously minted Nido MCP tokens keep working after rebrand. */
+export const LEGACY_MCP_TOKEN_PREFIX = 'nido_mcp_';
 
 export interface McpTokenRecord {
   id: string;
@@ -103,11 +105,16 @@ export async function revokeMcpToken(familyId: string, id: string): Promise<bool
 /**
  * Resolve a presented token to its family. Returns null for anything unknown or
  * malformed — the same null for a revoked token and a made-up one, so there is
- * nothing to probe. The `nido_mcp_` prefix is checked before hashing so a stray
- * JWT never reaches the token table.
+ * nothing to probe. Both `cribtracker_mcp_` and legacy `nido_mcp_` prefixes are
+ * checked before hashing so a stray JWT never reaches the token table.
  */
 export async function resolveMcpToken(plaintext: string | null | undefined): Promise<ResolvedMcpToken | null> {
-  if (!plaintext || !plaintext.startsWith(MCP_TOKEN_PREFIX)) return null;
+  if (
+    !plaintext ||
+    (!plaintext.startsWith(MCP_TOKEN_PREFIX) && !plaintext.startsWith(LEGACY_MCP_TOKEN_PREFIX))
+  ) {
+    return null;
+  }
   const registry = await ensureRegistry();
   const res = await registry.execute({
     sql: 'SELECT id, family_id, created_by_user_id FROM mcp_tokens WHERE token_hash = ? LIMIT 1',

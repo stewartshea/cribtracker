@@ -2,7 +2,7 @@
 //
 // Calendar-date arithmetic, in one place.
 //
-// Nido stores a *date* ("the oil change happened on the 14th", "the odometer
+// CribTracker stores a *date* ("the oil change happened on the 14th", "the odometer
 // read 82,100 on Oct 1") separately from an instant. A date has no timezone
 // and no clock; adding a day to it must not depend on the server's DST. These
 // helpers work on UTC midnight internally and only ever expose YYYY-MM-DD, so

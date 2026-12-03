@@ -108,7 +108,7 @@ export const REGISTRY_MIGRATIONS: Migration[] = [
     // the same kind of thing as email -> familyId already stored here. A token
     // resolves to exactly one family and is never read across families.
     //
-    // Only the SHA-256 hash is stored; the plaintext (`nido_mcp_…`) is shown
+    // Only the SHA-256 hash is stored; the plaintext (`cribtracker_mcp_…`) is shown
     // once at creation and never persisted or logged.
     version: 4,
     name: 'registry-mcp-tokens',

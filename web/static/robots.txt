@@ -1,6 +1,6 @@
-# Nido is a private family tracker. Every page sits behind sign-in and
+# CribTracker is a private family tracker. Every page sits behind sign-in and
 # contains personal data, so nothing here should be indexed.
-# Documentation: https://www.nido-app.ca
+# Documentation: https://www.cribtracker.ca
 
 User-agent: *
 Disallow: /

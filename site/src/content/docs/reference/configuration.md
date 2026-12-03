@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Every Nido environment variable, when it is required, and what breaks without it.
+description: Every CribTracker environment variable, when it is required, and what breaks without it.
 ---
 
 ## Required in production
@@ -11,18 +11,25 @@ with a well-known key.
 
 | Variable | Purpose |
 | --- | --- |
-| `NIDO_MASTER_KEY` | Hex secret that keys every per-family database. `openssl rand -hex 32` |
+| `CRIBTRACKER_MASTER_KEY` | Hex secret that keys every per-family database. `openssl rand -hex 32` |
 | `JWT_SECRET` | Signs session JWTs |
+
+:::note[Legacy `NIDO_*` names still work]
+Every `CRIBTRACKER_*` variable falls back to its pre-rebrand `NIDO_*` name, so an
+existing `.env` keeps working without edits. When both are set, the
+`CRIBTRACKER_*` value wins. New deployments should use the `CRIBTRACKER_*` names
+below.
+:::
 
 A blank value counts as missing. Under Compose you see this at variable
 interpolation time, before any container starts:
 
 ```
 error while interpolating services.api.environment.[]:
-required variable NIDO_MASTER_KEY is missing a value
+required variable CRIBTRACKER_MASTER_KEY is missing a value
 ```
 
-:::danger[`NIDO_MASTER_KEY` is unrecoverable and unrotatable]
+:::danger[`CRIBTRACKER_MASTER_KEY` is unrecoverable and unrotatable]
 Every family database is keyed by an HKDF-SHA256 subkey derived from it, with
 the family id as salt and `nido:db` as info. Losing the key loses every
 family's data, with no error to signal it. Changing it later has the same
@@ -33,8 +40,8 @@ effect. See [Security model](./security/#the-master-key).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NIDO_DATA_DIR` | `/data` in Compose, `./data` locally | Root holding `registry.db`, `db/<familyId>.db` and `blobs/` |
-| `NIDO_BLOB_DIR` | `/data/blobs` | Photo storage |
+| `CRIBTRACKER_DATA_DIR` | `/data` in Compose, `./data` locally | Root holding `registry.db`, `db/<familyId>.db` and `blobs/` |
+| `CRIBTRACKER_BLOB_DIR` | `/data/blobs` | Photo storage |
 
 ## Networking
 
@@ -69,33 +76,37 @@ all, and the flag is the only thing stopping a duplicate send.
 :::caution[`PUBLIC_URL` behind a reverse proxy]
 Verification and reset links are built from this. Left at `localhost`, your
 parents receive a link that only resolves on the server itself. Set it to your
-public origin: `https://nido.example.com`.
+public origin: `https://cribtracker.example.com`.
 :::
 
 ## A complete `.env`
 
 ```bash
 # --- required ---
-NIDO_MASTER_KEY=…            # openssl rand -hex 32
+CRIBTRACKER_MASTER_KEY=…     # openssl rand -hex 32
 JWT_SECRET=…                  # openssl rand -hex 32
 
 # --- data ---
-NIDO_DATA_DIR=/data
-NIDO_BLOB_DIR=/data/blobs
+CRIBTRACKER_DATA_DIR=/data
+CRIBTRACKER_BLOB_DIR=/data/blobs
 
 # --- networking (single-origin behind a proxy) ---
 API_PROXY_TARGET=http://api:3000
-ALLOWED_HOSTS=nido.example.com
+ALLOWED_HOSTS=cribtracker.example.com
 
 # --- accounts and email ---
 ADMIN_EMAIL=you@example.com
 SIGNUP_ENABLED=false
-PUBLIC_URL=https://nido.example.com
+PUBLIC_URL=https://cribtracker.example.com
 
 # --- notification digests (omit entirely for a single API container) ---
 # NOTIFY_ENABLED=true
 # NOTIFY_INTERVAL_MINUTES=60
 ```
+
+Legacy installs may keep the `NIDO_MASTER_KEY`, `NIDO_DATA_DIR`, and
+`NIDO_BLOB_DIR` spellings; each `CRIBTRACKER_*` name above reads its `NIDO_*`
+predecessor when the new name is unset.
 
 Generate the two secrets with:
 

@@ -1,13 +1,13 @@
 ---
 name: feature-update
-description: Add or remove the "New in <release>" highlight at the top of the Nido docs page a release changes. Use when a release ships a user-visible feature, when asked to announce a new feature in the docs, or when an old highlight is stale.
+description: Add or remove the "New in <release>" highlight at the top of the CribTracker docs page a release changes. Use when a release ships a user-visible feature, when asked to announce a new feature in the docs, or when an old highlight is stale.
 ---
 
 # Feature updates
 
 A feature update is a short callout at the top of the page a release changes.
 It is not a changelog and not an announcement. It exists so a reader who
-already knows Nido sees three things:
+already knows CribTracker sees three things:
 
 1. What changed.
 2. Why it can exist now.
@@ -71,12 +71,12 @@ has a shape rather than a pile of features.
   grants exactly the access a signed-in member has."
 - Bad: "This was made possible by months of work."
 - Bad: "We're excited to finally ship this."
-- Bad: "Nido is now more powerful than ever."
+- Bad: "CribTracker is now more powerful than ever."
 
 The good versions name a real mechanism. Check it in the code or the docs
 before you write it. If the feature is genuinely new from nothing, say what it
 reuses: the member model, the record table, the notification sweep, the
-per-family database. Most features in Nido exist because something already did.
+per-family database. Most features in CribTracker exist because something already did.
 
 If the why needs more than two sentences, put it in the page body under a short
 heading and keep the highlight to what changed, one example, and a link.
@@ -141,7 +141,7 @@ run summary. Start there after a release; the writing is still manual.
 - `npm run docs:check` validates every block and warns after 60 days.
 - `npm run docs:release` prints the same checklist locally.
 
-The docs home (`site/src/content/docs/index.mdx`) also carries one `.nido-new`
+The docs home (`site/src/content/docs/index.mdx`) also carries one `.ct-new`
 card for the latest release. Update it in the same pass. It is the front door;
 the page-level block is for someone who lands on the detail page.
 
@@ -168,7 +168,7 @@ This is the shape, using the MCP release:
 ```md
 <!-- feature-update: v2026.11.06 -->
 :::note[New in v2026.11.06: an agent can read and log for your family]
-Nido now exposes its operations over MCP. It can do that because an agent
+CribTracker now exposes its operations over MCP. It can do that because an agent
 calls the same validated routes as the web app and opens only the family
 database named in its token. Generate a token under **Settings → Agents →
 Agent access**, paste the config into your client, then ask it to list today's

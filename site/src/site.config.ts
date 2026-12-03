@@ -23,7 +23,7 @@ export const IMAGES_URL = 'https://github.com/stewartshea/nido/pkgs/container/ni
  * from either side — and it is free to use, with an optional way to support
  * the project.
  */
-export const HOSTED_URL = 'https://my.nido-app.ca';
+export const HOSTED_URL = 'https://my.cribtracker.ca';
 
 /**
  * The path the site is served under — `/nido` for the GitHub Pages project

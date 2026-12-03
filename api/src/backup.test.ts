@@ -1,6 +1,6 @@
 // src/backup.test.ts
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deriveKey, openDb } from './db-core';
 import { backupDataDir, pruneBackups, restoreBackup } from './backup';
@@ -35,7 +35,7 @@ function buildFamilyDb(familyId: string, preCheckpoint: number, walOnly: number)
 
 describe('backupDataDir + restoreBackup', () => {
   beforeAll(() => {
-    root = mkdtempSync('nido-backup-test-');
+    root = mkdtempSync('cribtracker-backup-test-');
     dataDir = path.join(root, 'data');
     blobDir = path.join(root, 'blobs');
     destDir = path.join(root, 'backups');
@@ -182,31 +182,58 @@ describe('backupDataDir + restoreBackup', () => {
   }, 30_000);
 });
 describe('pruneBackups', () => {
-  it('keeps only the N newest nido-backup archives, ignoring other files', () => {
-    const dir = mkdtempSync('nido-prune-test-');
+  it('keeps only the N newest cribtracker-backup archives, ignoring other files', () => {
+    const dir = mkdtempSync('cribtracker-prune-test-');
     const stamps = ['2026-01-01T00-00-00-000Z', '2026-01-02T00-00-00-000Z', '2026-01-03T00-00-00-000Z', '2026-01-04T00-00-00-000Z'];
-    for (const s of stamps) writeFileSync(path.join(dir, `nido-backup-${s}.tar.gz`), 'x');
+    for (const s of stamps) writeFileSync(path.join(dir, `cribtracker-backup-${s}.tar.gz`), 'x');
     writeFileSync(path.join(dir, 'unrelated.txt'), 'keep me');
 
     const removed = pruneBackups(dir, 2);
 
     expect(removed.sort()).toEqual([
-      'nido-backup-2026-01-01T00-00-00-000Z.tar.gz',
-      'nido-backup-2026-01-02T00-00-00-000Z.tar.gz',
+      'cribtracker-backup-2026-01-01T00-00-00-000Z.tar.gz',
+      'cribtracker-backup-2026-01-02T00-00-00-000Z.tar.gz',
     ]);
-    expect(existsSync(path.join(dir, 'nido-backup-2026-01-03T00-00-00-000Z.tar.gz'))).toBe(true);
-    expect(existsSync(path.join(dir, 'nido-backup-2026-01-04T00-00-00-000Z.tar.gz'))).toBe(true);
+    expect(existsSync(path.join(dir, 'cribtracker-backup-2026-01-03T00-00-00-000Z.tar.gz'))).toBe(true);
+    expect(existsSync(path.join(dir, 'cribtracker-backup-2026-01-04T00-00-00-000Z.tar.gz'))).toBe(true);
+    expect(existsSync(path.join(dir, 'cribtracker-backup-2026-01-01T00-00-00-000Z.tar.gz'))).toBe(false);
+    expect(existsSync(path.join(dir, 'unrelated.txt'))).toBe(true);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('prunes legacy nido-backup archives alongside the new name', () => {
+    const dir = mkdtempSync('cribtracker-prune-test-');
+    const legacy = path.join(dir, 'nido-backup-2026-01-01T00-00-00-000Z.tar.gz');
+    const current = path.join(dir, 'cribtracker-backup-2026-01-02T00-00-00-000Z.tar.gz');
+    writeFileSync(legacy, 'x');
+    writeFileSync(current, 'x');
+    writeFileSync(path.join(dir, 'unrelated.txt'), 'keep me');
+    // Pruning is by mtime, so pin the two archives' timestamps to make the
+    // "oldest first" order deterministic rather than the write order.
+    utimesSync(legacy, new Date('2026-01-01T00:00:00Z'), new Date('2026-01-01T00:00:00Z'));
+    utimesSync(current, new Date('2026-01-02T00:00:00Z'), new Date('2026-01-02T00:00:00Z'));
+
+    // keep=1 keeps the single newest across both names, so the legacy archive —
+    // the older of the two — is the one pruned.
+    const removed = pruneBackups(dir, 1);
+
+    expect(removed).toEqual(['nido-backup-2026-01-01T00-00-00-000Z.tar.gz']);
+    expect(existsSync(path.join(dir, 'cribtracker-backup-2026-01-02T00-00-00-000Z.tar.gz'))).toBe(true);
     expect(existsSync(path.join(dir, 'nido-backup-2026-01-01T00-00-00-000Z.tar.gz'))).toBe(false);
     expect(existsSync(path.join(dir, 'unrelated.txt'))).toBe(true);
     rmSync(dir, { recursive: true, force: true });
   });
 
   it('treats keep=0 as delete everything and never removes non-archives', () => {
-    const dir = mkdtempSync('nido-prune-test-');
-    writeFileSync(path.join(dir, 'nido-backup-2026-01-01T00-00-00-000Z.tar.gz'), 'x');
+    const dir = mkdtempSync('cribtracker-prune-test-');
+    writeFileSync(path.join(dir, 'cribtracker-backup-2026-01-01T00-00-00-000Z.tar.gz'), 'x');
+    writeFileSync(path.join(dir, 'nido-backup-2025-12-31T00-00-00-000Z.tar.gz'), 'x');
     writeFileSync(path.join(dir, 'keep.png'), 'x');
     const removed = pruneBackups(dir, 0);
-    expect(removed).toEqual(['nido-backup-2026-01-01T00-00-00-000Z.tar.gz']);
+    expect(removed.sort()).toEqual([
+      'cribtracker-backup-2026-01-01T00-00-00-000Z.tar.gz',
+      'nido-backup-2025-12-31T00-00-00-000Z.tar.gz',
+    ]);
     expect(existsSync(path.join(dir, 'keep.png'))).toBe(true);
     rmSync(dir, { recursive: true, force: true });
   });

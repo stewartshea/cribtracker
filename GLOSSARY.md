@@ -1,4 +1,4 @@
-# Nido
+# CribTracker
 
 A self-hosted family/care tracker: one encrypted database per family, recording
 care events, growth, inventory consumption, and reminders for each member
@@ -212,7 +212,7 @@ _Avoid_: vendor (a vendor field is a name on a bill), contact, mechanic
 **Manual**:
 The operating document for an asset, in one of two forms behind one Manuals
 section: a **manual file** (encrypted attachment referenced to the asset) or
-a **manual link** (`manual_url` — Nido does not hold the bytes).
+a **manual link** (`manual_url` — CribTracker does not hold the bytes).
 _Avoid_: documentation (that is the docs site), guide, attachment (an
 attachment is the general blob)
 
@@ -292,7 +292,7 @@ _Picked by code review 2026-10 — schema voted on most of these._
   state from schedule items + entries. Nothing is checked off without a
   backing maintenance record.
 - **suggest, never assert** (2026-10): templates propose schedule items
-  unchecked; Nido never silently writes a schedule the user did not confirm.
+  unchecked; CribTracker never silently writes a schedule the user did not confirm.
 - **OCR is text only** (2026-10): best-effort extraction stored as searchable
   text beside the scan; no structured field extraction into data.
 - **db file seams** (refactor/split-db-namespaces): `api/src/migrations.ts` is

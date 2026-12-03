@@ -1,5 +1,5 @@
 // db-core.ts
-// Shared SQLite plumbing for Nido's per-family namespace strategy.
+// Shared SQLite plumbing for CribTracker's per-family namespace strategy.
 //
 // Phase A foundation (.omo/plans/per-family-namespaces.md):
 //   - better-sqlite3-multiple-ciphers replaces @libsql/client (Turso dropped).
@@ -30,7 +30,7 @@ export const NAMESPACE_HOUSEHOLD_ID = 1;
 // `feedGroupingMinutes`; this is the default the migration writes.
 export const DEFAULT_FEED_GROUPING_MINUTES = 60;
 
-// How long a breast feed timer may run before Nido stops it and logs the feed
+// How long a breast feed timer may run before CribTracker stops it and logs the feed
 // on the caregiver's behalf (issue #101). Without this, a timer parked and
 // forgotten sits for hours: the feed is never recorded and the "In progress"
 // strip keeps claiming a feed is under way. 0 means "never auto-stop".
@@ -54,10 +54,10 @@ let cachedMasterKey: string | null = null;
 
 export function getMasterKeyHex(): string {
   if (cachedMasterKey) return cachedMasterKey;
-  const env = process.env.NIDO_MASTER_KEY?.trim();
+  const env = process.env.CRIBTRACKER_MASTER_KEY?.trim() || process.env.NIDO_MASTER_KEY?.trim();
   if (!env) {
     throw new Error(
-      'NIDO_MASTER_KEY is not set. It is required: there is no default. ' +
+      'CRIBTRACKER_MASTER_KEY (or legacy NIDO_MASTER_KEY) is not set. It is required: there is no default. ' +
         'Generate one with `openssl rand -hex 32` and supply it via the environment. ' +
         'Every family database is encrypted with a key derived from it, so it must ' +
         'be stored and backed up alongside the data.',
@@ -65,13 +65,13 @@ export function getMasterKeyHex(): string {
   }
   if (!HEX_RE.test(env)) {
     throw new Error(
-      `NIDO_MASTER_KEY must be a hex string (generate with: openssl rand -hex 32). ` +
+      `CRIBTRACKER_MASTER_KEY must be a hex string (generate with: openssl rand -hex 32). ` +
         `Got ${env.length} characters of non-hex input.`,
     );
   }
   if (env.length !== MASTER_KEY_HEX_LENGTH) {
     throw new Error(
-      `NIDO_MASTER_KEY must be exactly ${MASTER_KEY_HEX_LENGTH} hex characters ` +
+      `CRIBTRACKER_MASTER_KEY must be exactly ${MASTER_KEY_HEX_LENGTH} hex characters ` +
         `(32 bytes; generate with: openssl rand -hex 32). Got ${env.length}.`,
     );
   }
@@ -82,7 +82,7 @@ export function getMasterKeyHex(): string {
 export function getDataDir(): string {
   // Point this at a persisted volume in production; the default './data' is
   // container-local and is lost on recreate.
-  return process.env.NIDO_DATA_DIR || './data';
+  return process.env.CRIBTRACKER_DATA_DIR || process.env.NIDO_DATA_DIR || './data';
 }
 
 // HKDF-SHA256 -> 32-byte SQLCipher raw key (64 lowercase hex). Distinct

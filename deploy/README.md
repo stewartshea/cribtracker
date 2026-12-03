@@ -1,5 +1,5 @@
-# Nido — deploy
-Community deployment references for running Nido with Docker Compose or a
+# CribTracker — deploy
+Community deployment references for running CribTracker with Docker Compose or a
 lightweight Kubernetes cluster. Use these as starting points; adapt names,
 secrets, and storage classes to your environment.
 

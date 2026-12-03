@@ -1,6 +1,6 @@
 # Notifications & Digest Scheduler — Architecture
 
-How Nido decides what to tell you, what it emails, and what runs when nobody has
+How CribTracker decides what to tell you, what it emails, and what runs when nobody has
 the app open.
 
 The design goal was that a self-hosted install (one API container, one volume)
@@ -78,7 +78,7 @@ Deliberate decisions:
   the household because one person owns it helps nobody, and the information
   disappears exactly when that person is away.
 - **The audience is stored as account ids, not member ids.** Delivery needs a
-  confirmed address, and an account is the only thing that has one. Nido also
+  confirmed address, and an account is the only thing that has one. CribTracker also
   models people as `family_members`, but the two sets barely overlap: registration
   creates no member row for the owner at all, so member ids would make the owner
   un-targetable. Targeting people would first mean backfilling a member row for
@@ -131,7 +131,7 @@ that size.
 
 ### Sending at a local hour
 
-The interval decides how *often* Nido looks; it does not decide *when* a family
+The interval decides how *often* CribTracker looks; it does not decide *when* a family
 hears from it. A family can pin each email to an hour on its own clock
 (`digest_send_hour`, `appointment_send_hour`), and the two are independent: a
 weekly appointment list reads well on Sunday evening, while a stock alert is a

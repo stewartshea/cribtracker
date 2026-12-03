@@ -1,6 +1,6 @@
-# Nido Web Client
+# CribTracker Web Client
 
-Frontend service for the Nido app built with SvelteKit.
+Frontend service for the CribTracker app built with SvelteKit.
 
 ## Getting Started
 
@@ -66,11 +66,11 @@ npm run preview
 
 
 ## Visual Identity & UI Style
-Nido is calm and trustworthy — a quiet surface you can check at 3am without
+CribTracker is calm and trustworthy — a quiet surface you can check at 3am without
 glaring light.
 - **Palette**: Deep forest greens (primary surfaces, active states) paired with warm brass accents, set against a warm cream "paper" neutral and "char" ink for text.
 - **Typography**: Large serif display headings (Lora) combined with a clean sans-serif (Inter) for UI elements, utilizing generous whitespace.
-- **Crest**: two marks. The app icon — an egg in a nest (`static/favicon.svg`), drawn in the accent color of the active palette in-app (`lib/components/NidoMark.svelte`) — and the kanji 巣 (*su*: nest), the editorial crest in the README and docs.
+- **Crest**: two marks. The compact product mark — a house roof over a pair of shades (`lib/components/BrandMark.svelte`), drawn in `currentColor` so it follows the active palette — and the full two-babies-in-shades mascot emblem (`lib/components/MascotLogo.svelte`) used on spacious hero surfaces.
 
 ## Tech Stack
 - SvelteKit

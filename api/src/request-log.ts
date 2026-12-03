@@ -101,7 +101,9 @@ export function requestLogger() {
           familyId: c.get('familyId'),
           // Set only by the MCP tool layer's internal dispatch (mcp/caller.ts),
           // so an agent-initiated call is distinguishable from a browser one.
-          ...(c.req.header('x-nido-via') ? { via: c.req.header('x-nido-via') } : {}),
+          ...((c.req.header('x-cribtracker-via') ?? c.req.header('x-nido-via'))
+            ? { via: c.req.header('x-cribtracker-via') ?? c.req.header('x-nido-via') }
+            : {}),
           ...(failure ? { err: failure } : {}),
         });
       }

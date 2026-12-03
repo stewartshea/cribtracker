@@ -466,7 +466,7 @@
 	});
 </script>
 
-<svelte:head><title>Asset · Nido</title></svelte:head>
+<svelte:head><title>Asset · CribTracker</title></svelte:head>
 
 <FeedbackToasts />
 

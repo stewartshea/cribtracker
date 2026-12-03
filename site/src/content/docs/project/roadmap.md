@@ -1,14 +1,15 @@
 ---
 title: Roadmap
-description: What is planned for Nido, and what is deliberately not.
+description: What is planned for CribTracker, and what is deliberately not.
 ---
 
 ## Where this is going
 
-*Nido* means "nest" — something you build, keep, and look after. The infant
-tracker is where it starts, not where it stops. A baby grows up, and the list of
-things needing care gets longer rather than shorter, so the next tracker Nido is
-being built for is **home maintenance and care**.
+*CribTracker* leans on both senses of "crib": the cradle you rock a baby in, and
+the place you call home. The infant tracker is where it starts, not where it
+stops. A baby grows up, and the list of things needing care gets longer rather
+than shorter, so the next tracker CribTracker is built for is **home maintenance
+and care**.
 
 The same ideas, pointed at a whole home instead of one small person: recurring
 tasks with history, reminders for what is due, shared between the people who
@@ -43,14 +44,14 @@ down.
 | Not doing | Why |
 | --- | --- |
 | **Telemetry or analytics** | Not even opt-in. A baby tracker that reports home is a surveillance tool. |
-| **Third-party accounts or social login** | More external dependencies, and more ways for a child's data to reach a server that is not yours. [My Nido](../my-nido/) asks for an email and a password and nothing else. |
-| **HIPAA compliance as a marketing claim** | Nido is a record-keeping and charting tool, not a medical device. It does not diagnose. Use [WHO and CDC curves](../reference/architecture/#growth-tracking) to have a conversation with a paediatrician, not instead of one. |
+| **Third-party accounts or social login** | More external dependencies, and more ways for a child's data to reach a server that is not yours. [My CribTracker](../my-cribtracker/) asks for an email and a password and nothing else. |
+| **HIPAA compliance as a marketing claim** | CribTracker is a record-keeping and charting tool, not a medical device. It does not diagnose. Use [WHO and CDC curves](../reference/architecture/#growth-tracking) to have a conversation with a paediatrician, not instead of one. |
 
 ## Shipped
 
 The current feature set is listed in the
-[documentation index](../index/#what-nido-does), and the release history is
-on the [releases page](https://github.com/stewartshea/nido/releases).
+[documentation index](../index/), and the release history is on the
+[releases page](https://github.com/stewartshea/nido/releases).
 
 ## Have a say
 

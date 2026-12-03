@@ -1,4 +1,4 @@
-# Agent Rules for Nido
+# Agent Rules for CribTracker
 
 ## UX Rules
 
@@ -70,7 +70,7 @@
 
 - **Per-family encrypted namespaces are the tenant boundary.** Every family
   gets its own SQLCipher-encrypted SQLite file (`{familyId}.db` under
-  `NIDO_DATA_DIR/db/`), opened via `getFamilyClient(familyId)`
+  `CRIBTRACKER_DATA_DIR/db/`), opened via `getFamilyClient(familyId)`
   (`api/src/db-namespaces.ts`). There is no `WHERE family_id = ?` filter
   inside a family DB because the file itself *is* the boundary — never open
   another family's DB file to answer a request; access control belongs in
@@ -88,15 +88,17 @@
   (see `api/src/inventory-eval.ts`, which reads scope from the family DB rather
   than from a JWT), because a background job has no session.
 - **Key derivation**: each family DB is keyed by an HKDF-SHA256 subkey
-  derived from a single `NIDO_MASTER_KEY` (`deriveKey()` in
+  derived from a single `CRIBTRACKER_MASTER_KEY` (`deriveKey()` in
   `api/src/db-core.ts`, salt = familyId, info = `'nido:db'`; the registry
   DB uses its own fixed salt/info). Never derive a key any other way, never
   reuse a subkey across families or purposes, and never log or expose
-  `NIDO_MASTER_KEY` or a derived key. Both `NIDO_MASTER_KEY` and
+  `CRIBTRACKER_MASTER_KEY` or a derived key. Both `CRIBTRACKER_MASTER_KEY` and
   `JWT_SECRET` are required with no defaults; the API refuses to boot without them.
-  Never  remove that warning, and `NIDO_MASTER_KEY` must be set via env in any
+  Never  remove that warning, and `CRIBTRACKER_MASTER_KEY` must be set via env in any
   deployed environment (enforced by the comment/convention in
-  `docker-compose.yml`, generate with `openssl rand -hex 32`).
+  `docker-compose.yml`, generate with `openssl rand -hex 32`). The legacy
+  `NIDO_MASTER_KEY` / `NIDO_DATA_DIR` spellings are still accepted so an
+  existing install keeps booting.
 - **`familyId` is attacker-influenceable** (it comes straight from the JWT
   payload) and is used to build a filesystem path. It must pass
   `assertFamilyId()` / `FAMILY_ID_RE` (`^[A-Za-z0-9-]{10,64}$`) before it
@@ -119,13 +121,16 @@
   supplied filename or path. There is currently no max-file-size check; add
   one before exposing an upload path to untrusted or high-volume traffic.
 - **Offline queueing**: client-side writes that might fail offline are
-  queued under the `nido.outbox` localStorage key (capped to the most
-  recent 200 entries) and flushed on page mount plus every 60s. The
-  mechanism lives in `web/src/lib/logging/outbox.ts` (`enqueueRecord()` /
-  `flushOutbox()`), and the wiring is a single `startOutboxSync()` call
-  per page — the per-page copies that used to be duplicated 4x were
-  extracted there, closing issue #57. Reuse this exact shape for new
-  offline-capable mutations rather than inventing a new queue.
+  queued under the `cribtracker.outbox` localStorage key (capped to the most
+  recent 200 entries) and flushed on page mount plus every 60s. A one-time
+  boot migration (`migrateLegacyStorage()` in
+  `web/src/lib/storageMigration.ts`) copies every legacy `nido.*` key across
+  before it is read, so unsynced writes and running timers survive the
+  rebrand. The mechanism lives in `web/src/lib/logging/outbox.ts`
+  (`enqueueRecord()` / `flushOutbox()`), and the wiring is a single
+  `startOutboxSync()` call per page — the per-page copies that used to be
+  duplicated 4x were extracted there, closing issue #57. Reuse this exact
+  shape for new offline-capable mutations rather than inventing a new queue.
 - **Auth tokens**: JWTs are signed with a 30-day expiry
   (`jwt.sign(..., { expiresIn: '30d' })` in `api/src/routes/auth.ts`) and
   carry `userId`/`email`/`familyId`/`role`. Never mint a token without an
@@ -163,7 +168,7 @@ comments say how), so there is no second dependency tree anywhere.
 
 ## Key Derivation
 
-Family databases are encrypted with a key derived from `NIDO_MASTER_KEY`.
+Family databases are encrypted with a key derived from `CRIBTRACKER_MASTER_KEY`.
 The derivation is part of the data format, not an implementation detail:
 
 - Every database is keyed by HKDF-SHA256 of the master key, with the family
@@ -171,10 +176,14 @@ The derivation is part of the data format, not an implementation detail:
   `nido:registry` as both salt and info.
 - The `'nido:db'` / `'nido:registry'` strings in `db-core.ts` / `db-namespaces.ts` are part of the data format. Changing one re-derives every subkey and makes
   existing databases unreadable, with no error to signal it.
+- The same goes for every other on-disk format constant: the `'nido:blobs'`
+  HKDF info in `blob-store.ts`, the `NIDB` blob magic, and the `NIDOBAK1`
+  backup magic in `backup.ts`. These are immutable data-format constants and
+  must **never** be changed — they survive the rebrand unchanged.
 - The two `deriveKey(..., familyId, ...)` call sites in `db-namespaces.ts`
   (attach vs. provision) must stay identical to each other. If they drift, a
   database opens on one path and fails to decrypt on the other.
 - Never derive a family key any other way, and never reuse a subkey across
   families or purposes.
-- `NIDO_MASTER_KEY` must be set in any deployed environment. Losing it means
+- `CRIBTRACKER_MASTER_KEY` must be set in any deployed environment. Losing it means
   losing every family database; there is no recovery path.

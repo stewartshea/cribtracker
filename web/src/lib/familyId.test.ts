@@ -1,6 +1,6 @@
 // The family id has one authoritative source: the JWT every authenticated
 // request carries. This is worth a test of its own because the tempting
-// alternative — the `nido.familyId` localStorage key — is written by the family
+// alternative — the `cribtracker.familyId` localStorage key — is written by the family
 // page alone, so it is empty on a fresh sign-in. Reading it there returned null
 // and the timezone load silently did nothing, which showed up as appointments
 // rendered on the device's clock rather than the family's. A silent no-op that
@@ -32,11 +32,11 @@ describe('currentFamilyId', () => {
 		expect(currentFamilyId()).toBe('fam-from-token');
 	});
 
-	it('does not fall back to the nido.familyId key', async () => {
+	it('does not fall back to the cribtracker.familyId key', async () => {
 		// The key is present but the token is not: this must be null, not the
 		// stale key. Trusting it is the bug this guards.
 		const { currentFamilyId } = await import('./api/client');
-		store.set('nido.familyId', 'stale-key-family');
+		store.set('cribtracker.familyId', 'stale-key-family');
 		expect(currentFamilyId()).toBeNull();
 	});
 

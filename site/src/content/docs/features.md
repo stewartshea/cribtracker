@@ -1,6 +1,6 @@
 ---
 title: Features
-description: What Nido actually does — logging, people, blobs, inventory, reminders, and the home inventory that comes after the baby stage.
+description: What CribTracker actually does — logging, people, blobs, inventory, reminders, and the home inventory that comes after the baby stage.
 ---
 
 <!-- feature-update: v2026.11.03 -->
@@ -13,7 +13,7 @@ instead of keeping a second set of totals. Open **Reports**, leave the default
 :::
 <!-- /feature-update -->
 
-Nido is a private record of the things you care for and keep. It starts as a
+CribTracker is a private record of the things you care for and keep. It starts as a
 baby log and grows into a household record: the same app, tracking more
 members and more kinds of thing.
 
@@ -25,14 +25,14 @@ through day-to-day use.
 
 The features are identical in both. Only who runs the server differs.
 
-| | Self-hosted | My Nido |
+| | Self-hosted | My CribTracker |
 | --- | --- | --- |
 | Who runs the API and web | You | The maintainer |
 | Where the data lives | Your hardware | Canada |
-| Your account | Yours alone | Yours, in a shared Nido |
+| Your account | Yours alone | Yours, in a shared CribTracker |
 | Cost | Free | Free to use |
 
-See [Self-hosting →](../self-host/) and [My Nido →](../my-nido/).
+See [Self-hosting →](../self-host/) and [My CribTracker →](../my-cribtracker/).
 
 ## People, not a single baby
 
@@ -74,14 +74,14 @@ defaults cover the usual range and you can add your own in settings.
 
 ### Sleep
 
-Start and end, or an ongoing session that is still running. Nido computes
+Start and end, or an ongoing session that is still running. CribTracker computes
 duration and shows the gap since the last sleep, which is the number you
 actually want at 3am.
 
 ### Growth
 
 Weight, length, and head circumference, with a metric/imperial toggle. Age in
-weeks is derived from the member's birth date — Nido does not store it twice.
+weeks is derived from the member's birth date — CribTracker does not store it twice.
 
 ### Pumping
 
@@ -113,7 +113,7 @@ two shapes that are honestly their own.
 
 **Medications** are a standing list, not a moment. Each carries a **name**,
 **dose**, **frequency** and **start date**, and an optional end date for a
-course that finishes. Because the frequency is known, Nido can say what is
+course that finishes. Because the frequency is known, CribTracker can say what is
 **due** without anyone logging each dose by hand: a due medication shows on the
 member's page and in **Needs attention now**, and **Taken** records the dose as
 an ordinary record, so it lands in the activity feed and bills inventory like
@@ -197,7 +197,7 @@ shopping list, one that forecasts.
 
 ### Rules that reason about time, not just counts
 
-A rule compares a **signal** against a threshold. Nido ships six, and each
+A rule compares a **signal** against a threshold. CribTracker ships six, and each
 one is a different question:
 
 | Signal | The question it answers |
@@ -213,7 +213,7 @@ A rule's notification lands on [Notifications →](#notifications) under
 **Needs attention now**, alongside anything else firing.
 
 The size forecast is the one worth setting up. Give each diaper size a
-**weight band** and Nido fits a trend through your recorded weights — it needs
+**weight band** and CribTracker fits a trend through your recorded weights — it needs
 at least two — then projects the day the next size is needed, instead of
 telling you at 2am that size 3 is gone.
 
@@ -349,16 +349,16 @@ stage defaults are open to any member.
 
 ## Agent access (MCP)
 
-Nido can hand its own operations to an AI agent you run — over the **Model
+CribTracker can hand its own operations to an AI agent you run — over the **Model
 Context Protocol** — so the agent can answer "how much did the baby sleep this
-week?" or log three feeds at once, without Nido running a model of its own.
+week?" or log three feeds at once, without CribTracker running a model of its own.
 
 Under **Settings → Agents → Agent access** you mint an opaque token (shown
 once, stored only as a hash, revocable at any time) and paste the generated
 MCP config into
 your agent. From there the agent can read the household and log against it
 through the same validated routes the app uses; there is no second way into the
-data, and nothing runs inside Nido when no agent is attached. Writes are
+data, and nothing runs inside CribTracker when no agent is attached. Writes are
 ordinary writes — they carry who made them — and can be corrected, not deleted.
 
 See [Agent access (MCP) →](reference/agent-access/) for the endpoint, the config,
@@ -369,7 +369,7 @@ and the full tool list.
 **Import** history from a **NaraBaby CSV export** under **Settings → Import**.
 
 **Export** by downloading a backup under **Settings → Backup** — a file you
-can read without Nido running, with no account and no Nido involvement.
+can read without CribTracker running, with no account and no CribTracker involvement.
 
 Moving a whole instance to new hardware is a different job: it needs the
 data volume **and** the master key together.
@@ -377,17 +377,17 @@ data volume **and** the master key together.
 
 ## What it deliberately does not do
 
-- **No push notifications for every record.** Nido is a record, not an
+- **No push notifications for every record.** CribTracker is a record, not an
   alarm clock. Reminders are opt-in and deliberately few.
-- **No health advice.** Growth records are stored and charted; Nido does not
+- **No health advice.** Growth records are stored and charted; CribTracker does not
   interpret them.
 - **No accounts-within-accounts, no social feed, no sharing by default.**
   People are added to your family deliberately.
-- **No model inside Nido.** Agent access (MCP) lets an agent *you* run read and
-  log through Nido; Nido itself runs no model, generates no summaries, and does
+- **No model inside CribTracker.** Agent access (MCP) lets an agent *you* run read and
+  log through CribTracker; CribTracker itself runs no model, generates no summaries, and does
   nothing when no agent is attached. See
   [Agent access (MCP) →](reference/agent-access/).
-- **No telemetry, and no analytics.** Nido does not phone home. The one
+- **No telemetry, and no analytics.** CribTracker does not phone home. The one
   opt-in that reads as outbound — *anonymized daily sharing* under
   **Settings → Family & tracking** — is currently a stored preference with a
   24-hour totals preview, not a published feed, and only an owner or admin can

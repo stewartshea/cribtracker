@@ -1,9 +1,9 @@
 ---
 title: Kubernetes
-description: Deploy Nido to a single-node cluster with the bundled Kustomize manifests.
+description: Deploy CribTracker to a single-node cluster with the bundled Kustomize manifests.
 ---
 
-Nido's data layer is SQLite files on a volume, not a database server. That
+CribTracker's data layer is SQLite files on a volume, not a database server. That
 constrains the topology: every API pod that can serve a given family must be
 able to open that family's file, and SQLite does not tolerate two writers.
 
@@ -55,12 +55,14 @@ The `secret.yaml` must contain both required values:
 
 ```yaml
 stringData:
-  NIDO_MASTER_KEY: "…"   # openssl rand -hex 32
+  CRIBTRACKER_MASTER_KEY: "…"   # openssl rand -hex 32
   JWT_SECRET: "…"
 ```
 
 Generate the key outside the cluster and apply it — never let a `Secret` in git
-be the only copy. See [the master key](../reference/security/#the-master-key).
+be the only copy. An existing Secret that still names the key `NIDO_MASTER_KEY`
+keeps working: the server accepts the legacy name. See
+[the master key](../reference/security/#the-master-key).
 
 ## The filesystem is the real constraint
 

@@ -1,6 +1,6 @@
 // api/src/ocr-languages.ts
 //
-// The languages Nido is willing to hand to Tesseract, and the default when a
+// The languages CribTracker is willing to hand to Tesseract, and the default when a
 // caller does not choose one (issue #99).
 //
 // Tesseract identifies a language by its traineddata code (`eng`, `fra`, …).

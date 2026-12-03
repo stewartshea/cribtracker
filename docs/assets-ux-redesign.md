@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary
 
-Nido already captures a rich data model for every household asset (`identity` quartet, residence `homeId`, `acquiredAt`, `purchasePrice`, `manualUrl`, `notes`, cover photo, meters with usage estimates, multi-trigger & seasonal schedules, maintenance log with stock consumption, receipts with OCR, and multi-year cost rollups). However, both asset surfaces currently under-deliver on that data:
+CribTracker already captures a rich data model for every household asset (`identity` quartet, residence `homeId`, `acquiredAt`, `purchasePrice`, `manualUrl`, `notes`, cover photo, meters with usage estimates, multi-trigger & seasonal schedules, maintenance log with stock consumption, receipts with OCR, and multi-year cost rollups). However, both asset surfaces currently under-deliver on that data:
 
 - **`/assets` reads as a thin vertical list** where each card stacks unformatted grey lines and puts a mutating category `<select>` on every row. There is no sorting, no filter by home/category/status, and no visibility into *what* is due.
 - **`/assets/[id]` reads as an undifferentiated stack** where stored fields (`serial`, `acquiredAt`, `purchasePrice`, `category`, `archivedAt`) vanish entirely, there is no Edit Asset action, Needs Attention sits *below* the photo gallery, Manuals are split between a tiny link and a generic file box, and the cost rollup is hidden as one sentence inside History.

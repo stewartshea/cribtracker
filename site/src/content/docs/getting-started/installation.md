@@ -1,9 +1,9 @@
 ---
 title: Installation
-description: Get Nido running locally or on a server with Docker Compose.
+description: Get CribTracker running locally or on a server with Docker Compose.
 ---
 
-Nido ships as **two containers** — `api` and `web` — plus a data volume. There
+CribTracker ships as **two containers** — `api` and `web` — plus a data volume. There
 is no external database service to install, and no account to create before you
 can try it.
 
@@ -28,10 +28,15 @@ cd nido
 docker compose up -d
 ```
 
-`init-env.sh` generates a `NIDO_MASTER_KEY` and a `JWT_SECRET`, writes them
+`init-env.sh` generates a `CRIBTRACKER_MASTER_KEY` and a `JWT_SECRET`, writes them
 into a `.env` at mode `0600`, and **refuses to overwrite an existing `.env`**.
 That refusal is on purpose — the master key cannot be rotated once family
 databases exist, and an accidental overwrite would destroy your only copy.
+
+These are the current `CRIBTRACKER_*` names. An install from before the rebrand
+can keep its legacy `NIDO_*` variables — `NIDO_MASTER_KEY`, `NIDO_DATA_DIR`,
+`NIDO_BLOB_DIR`, and the `NIDO_BACKUP_*` settings — which the server still
+accepts, so nothing needs renaming to upgrade.
 
 Then open:
 
@@ -45,7 +50,7 @@ starts:
 
 ```
 error while interpolating services.api.environment.[]:
-required variable NIDO_MASTER_KEY is missing a value
+required variable CRIBTRACKER_MASTER_KEY is missing a value
 ```
 
 That is the intended failure mode, not a bug — see
@@ -61,7 +66,7 @@ that keeps data on a named volume instead of a host bind mount.
 cd deploy/docker-compose
 
 cp .env.example .env
-# edit .env: set NIDO_MASTER_KEY and JWT_SECRET
+# edit .env: set CRIBTRACKER_MASTER_KEY and JWT_SECRET
 ./../../scripts/init-env.sh   # or paste in: openssl rand -hex 32
 
 docker compose up -d --build
@@ -70,7 +75,7 @@ docker compose up -d --build
 Differences from the development stack:
 
 - Data lives on the **named volume `nido-data`** mounted at `/data`
-- `NIDO_MASTER_KEY` and `JWT_SECRET` are both mandatory, and Compose fails fast
+- `CRIBTRACKER_MASTER_KEY` and `JWT_SECRET` are both mandatory, and Compose fails fast
   if either is unset
 - The API has a `/health` healthcheck; both services `restart: unless-stopped`
 

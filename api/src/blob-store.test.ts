@@ -23,9 +23,9 @@ const collect = async (r: Readable): Promise<Buffer> => {
 };
 
 beforeAll(async () => {
-	root = mkdtempSync(path.join(os.tmpdir(), 'nido-blob-test-'));
-	process.env.NIDO_MASTER_KEY = 'a'.repeat(64);
-	process.env.NIDO_BLOB_DIR = root;
+	root = mkdtempSync(path.join(os.tmpdir(), 'cribtracker-blob-test-'));
+	process.env.CRIBTRACKER_MASTER_KEY = 'a'.repeat(64);
+	process.env.CRIBTRACKER_BLOB_DIR = root;
 	const mod = await import('./blob-store');
 	store = mod.EncryptedBlobStore.fromEnv();
 	storageKey = mod.storageKey;
@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
-	delete process.env.NIDO_BLOB_DIR;
+	delete process.env.CRIBTRACKER_BLOB_DIR;
 });
 
 describe('blob store: the round trip', () => {
@@ -152,10 +152,10 @@ describe('blob store: refusing damaged input', () => {
 		await expect(collect(stream)).rejects.toThrow();
 	});
 
-	it('rejects a file that is not a Nido blob', async () => {
+	it('rejects a file that is not a CribTracker blob', async () => {
 		const put = await store.put(FAMILY_A, Readable.from([Buffer.from('fine', 'utf8')]));
 		writeFileSync(path.join(root, put.storageKey), Buffer.from('this is a plain jpeg, not a blob'));
-		await expect(store.open(FAMILY_A, put.blobId, new Date(put.createdAt))).rejects.toThrow(/not a Nido blob/i);
+		await expect(store.open(FAMILY_A, put.blobId, new Date(put.createdAt))).rejects.toThrow(/not a CribTracker blob/i);
 	});
 
 	it('enforces the size ceiling while streaming, not after', async () => {

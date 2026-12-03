@@ -108,7 +108,7 @@ export function validateConditions(
 	const catalog = new Map(reminderCatalog(custom).map((c) => [c.id, c]));
 	for (const condition of conditions) {
 		const entry = catalog.get(condition.category);
-		if (!entry) return `"${condition.category}" is not something Nido can watch.`;
+		if (!entry) return `"${condition.category}" is not something CribTracker can watch.`;
 		if (condition.values?.length) {
 			const allowed = new Set(entry.options);
 			for (const value of condition.values) {

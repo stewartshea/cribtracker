@@ -1,6 +1,6 @@
 // Local cache of a member's tracking lists so history stays visible when the
-// session expires or the network is down. Names use the 'nido.' prefix — see
-// note in lib/theme.ts: browser-persisted keys are never migrated.
+// session expires or the network is down. Names use the 'cribtracker.' prefix;
+// the one-time `migrateLegacyStorage()` pass carries legacy 'nido.' keys over.
 
 export type ListsCache = {
 	feedings: any[];
@@ -16,7 +16,7 @@ export type ListsCache = {
 };
 
 function listsKey(memberId: number): string {
-	return `nido.cache.lists.${memberId}`;
+	return `cribtracker.cache.lists.${memberId}`;
 }
 
 export function saveListsCache(

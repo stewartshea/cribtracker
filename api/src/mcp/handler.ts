@@ -33,7 +33,7 @@ export function createMcpEndpoint() {
     const header = c.req.header('Authorization') ?? '';
     const presented = header.startsWith('Bearer ')
       ? header.slice('Bearer '.length).trim()
-      : (c.req.header('X-Nido-Token')?.trim() ?? null);
+      : (c.req.header('X-CribTracker-Token')?.trim() ?? c.req.header('X-Nido-Token')?.trim() ?? null);
 
     const resolved = await resolveMcpToken(presented);
     // Unknown, revoked and malformed all get the same answer, so there is nothing to probe.
@@ -62,7 +62,7 @@ export function createMcpEndpoint() {
     // Observability only; must not fail the call.
     void touchMcpToken(resolved.id);
 
-    const server = new McpServer({ name: 'nido', version: '1.0.0' });
+    const server = new McpServer({ name: 'cribtracker', version: '1.0.0' });
     registerTools(server, { familyId: resolved.familyId, actorUserId: resolved.createdByUserId });
 
     const transport = new WebStandardStreamableHTTPServerTransport({

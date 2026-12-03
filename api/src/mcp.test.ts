@@ -2,12 +2,13 @@
 // Agent access tokens and the /mcp tool server (issue #83).
 import { describe, it, expect } from 'vitest';
 import jwt from 'jsonwebtoken';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import app from './server';
 import { ensureRegistry, getFamilyClient } from './namespaces';
 import { resetRateLimits } from './mcp/rate-limit';
+import { hashMcpToken } from './mcp/tokens';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 const PROTOCOL_VERSION = '2025-06-18';
 
 interface Registered {
@@ -123,7 +124,7 @@ describe('mcp token management', () => {
     const fam = await registerFamily('mcp-mint@example.com');
     const { plaintext, id } = await mintToken(fam.token, 'my agent');
 
-    expect(plaintext.startsWith('nido_mcp_')).toBe(true);
+    expect(plaintext.startsWith('cribtracker_mcp_')).toBe(true);
 
     const registry = await ensureRegistry();
     const row = (
@@ -191,7 +192,7 @@ describe('mcp token management', () => {
 describe('mcp endpoint', () => {
   it('rejects missing, unknown and malformed tokens with 401', async () => {
     expect((await mcp(null, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
-    const bad = await mcp('nido_mcp_not-a-real-token', { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    const bad = await mcp('cribtracker_mcp_not-a-real-token', { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     expect(bad.status).toBe(401);
     expect((await mcp('some.jwt.token', { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
   });
@@ -207,7 +208,7 @@ describe('mcp endpoint', () => {
 
     const init = await initialize(plaintext);
     expect(init.status).toBe(200);
-    expect(init.body.result.serverInfo.name).toBe('nido');
+    expect(init.body.result.serverInfo.name).toBe('cribtracker');
     expect(init.body.result.capabilities.tools).toBeDefined();
 
     const list = await mcp(plaintext, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
@@ -218,11 +219,39 @@ describe('mcp endpoint', () => {
 
     const resources = await mcp(plaintext, { jsonrpc: '2.0', id: 3, method: 'resources/list' });
     const uris = (resources.body.result.resources as Array<{ uri: string }>).map((r) => r.uri);
+    expect(uris).toContain('cribtracker://family/export');
+    // The pre-rebrand URI stays registered so existing clients keep resolving it.
     expect(uris).toContain('nido://family/export');
 
-    const read = await mcp(plaintext, { jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'nido://family/export' } });
+    const read = await mcp(plaintext, { jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'cribtracker://family/export' } });
     const exported = JSON.parse((read.body.result.contents as Array<{ text: string }>)[0].text);
-    expect(exported.app).toBe('Nido');
+    expect(exported.app).toBe('CribTracker');
+    expect(exported.family.familyId).toBe(fam.familyId);
+  });
+
+  it('still accepts a legacy nido_mcp_ token and the legacy export URI', async () => {
+    const fam = await registerFamily('mcp-legacy@example.com');
+
+    // A token minted before the rebrand: the legacy prefix hashes the same way,
+    // so it must resolve like any other token.
+    const legacyPlaintext = 'nido_mcp_' + randomBytes(32).toString('base64url');
+    const registry = await ensureRegistry();
+    await registry.execute({
+      sql: `INSERT INTO mcp_tokens (id, family_id, token_hash, label, created_by_user_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [randomUUID(), fam.familyId, hashMcpToken(legacyPlaintext), 'legacy', fam.userId, new Date().toISOString()],
+    });
+
+    expect((await initialize(legacyPlaintext)).status).toBe(200);
+
+    const resources = await mcp(legacyPlaintext, { jsonrpc: '2.0', id: 3, method: 'resources/list' });
+    const uris = (resources.body.result.resources as Array<{ uri: string }>).map((r) => r.uri);
+    expect(uris).toContain('nido://family/export');
+
+    const read = await mcp(legacyPlaintext, { jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'nido://family/export' } });
+    expect(read.status).toBe(200);
+    const exported = JSON.parse((read.body.result.contents as Array<{ text: string }>)[0].text);
+    expect(exported.app).toBe('CribTracker');
     expect(exported.family.familyId).toBe(fam.familyId);
   });
 

@@ -36,7 +36,7 @@ function decodeJwtPayload(token: string): JwtPayload | null {
  * The signed-in user's family, read from the JWT every authenticated request
  * already carries.
  *
- * Deliberately not from `localStorage['nido.familyId']`: that key is written by
+ * Deliberately not from `localStorage['cribtracker.familyId']`: that key is written by
  * the family page alone, so it is empty on a fresh sign-in — precisely when the
  * app is loading the family's settings. The token is authoritative and always
  * present.

@@ -1,4 +1,4 @@
-# 巣 Nido
+# CribTracker
 
 A free, open source tracker for the things you care for and keep. It starts as
 an infant tracker — feeds, diapers, sleep, growth, milestones and vaccinations,
@@ -6,21 +6,22 @@ shared with the other caregivers in your family — and grows from there to cove
 home maintenance and care.
 
 Run it yourself with Docker — that is the way it is designed, and it is free
-forever with no account — or use [My Nido](https://my.nido-app.ca), the hosted
-version, which is also free and runs in Canada. Both are the same Apache-2.0
-codebase with the same features.
+forever with no account — or use [My CribTracker](https://my.cribtracker.ca), the
+hosted version, which is also free and runs in Canada. Both are the same
+Apache-2.0 codebase with the same features.
 
 [Join us on Discord](https://discord.gg/3jHqNgrxWF) to ask questions, share feedback,
 or follow development.
 
 <!-- prettier-ignore -->
-> **On the name and the marks.** *Nido* means "nest" in Spanish and Italian.
-> 巣 (*su*) is the Japanese kanji for "nest" and is the project's editorial
-> crest — it heads this file. The app icon is the other mark: an egg in a
-> nest, because a glyph as dense as 巣 does not survive sixteen pixels.
-> Both mean the same thing — a nest is something you build, keep, and look
-> after — which is the point, and the reason the project grows the way it
-> does.
+> **On the name and the marks.** *CribTracker* plays on both meanings of
+> "crib": the crib a baby sleeps in, and the home you keep. The project
+> starts with the first and grows into the second, so one name covers the
+> whole care loop. Two marks carry it: the mascot — two babies in shades,
+> playful and unmistakable at size — and the compact icon, a roof over a
+> pair of shades, for the places the mascot cannot fit. Both mean the same
+> thing — care is something you build, keep, and look after — which is the
+> point, and the reason the project grows the way it does.
 
 ## Features
 
@@ -80,14 +81,14 @@ The web client is on <http://localhost:3001>, the API on
 
 ### About the master key
 
-Nido encrypts every family's database with a key derived from
-`NIDO_MASTER_KEY`, and there is no default — deliberately. If the value is
+CribTracker encrypts every family's database with a key derived from
+`CRIBTRACKER_MASTER_KEY`, and there is no default — deliberately. If the value is
 missing or blank the API refuses to start, and `docker compose` fails during
 variable interpolation with:
 
 ```
 error while interpolating services.api.environment.[]:
-required variable NIDO_MASTER_KEY is missing a value
+required variable CRIBTRACKER_MASTER_KEY is missing a value
 ```
 
 `./scripts/init-env.sh` generates the key for you (`openssl rand -hex 32`) and
@@ -101,18 +102,22 @@ the data volume.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `NIDO_MASTER_KEY` | in production | Hex secret that keys every per-family database. `openssl rand -hex 32` |
+| `CRIBTRACKER_MASTER_KEY` | in production | Hex secret that keys every per-family database. `openssl rand -hex 32` |
 | `JWT_SECRET` | in production | Signs session JWTs |
-| `NIDO_DATA_DIR` | no | Data root. Default `/data` in Compose, `./data` locally |
+| `CRIBTRACKER_DATA_DIR` | no | Data root. Default `/data` in Compose, `./data` locally |
 | `ADMIN_EMAIL` | no | Grants platform admin on first boot |
 | `SIGNUP_ENABLED` | no | Set to enable open registration |
 | `PUBLIC_URL` | no | Origin used in verification/reset emails |
-| `NIDO_BLOB_DIR` | no | Encrypted file storage for avatars and attachments. Default `<data>/blobs`. Point at a shared mount to scale out |
+| `CRIBTRACKER_BLOB_DIR` | no | Encrypted file storage for avatars and attachments. Default `<data>/blobs`. Point at a shared mount to scale out |
 | `API_PROXY_TARGET` | no | Where the web server forwards `/api` |
 | `LOG_LEVEL` | no | API log verbosity: `debug`, `info` (default), `warn`, `error`, `silent` |
 | `LOG_FORMAT` | no | API log format: `json` or `pretty`. Defaults to `json` when stdout is a pipe, `pretty` on a terminal |
 | `NOTIFY_ENABLED` | no | Run the notification digest on a timer. Defaults to on. Turn off on all but one replica when running more than one |
 | `NOTIFY_INTERVAL_MINUTES` | no | How often the digest runs. Default `60`. Evaluating is cheap; email only goes out when something newly matches |
+
+Legacy installs may keep the `NIDO_MASTER_KEY` / `NIDO_DATA_DIR` /
+`NIDO_BLOB_DIR` spellings; each `CRIBTRACKER_*` variable reads its `NIDO_*`
+predecessor when the new name is unset, so an existing `.env` keeps working.
 
 ## Logging
 
@@ -139,7 +144,7 @@ exact request that failed.
 
 Field names that look like credentials (`password`, `token`, `secret`, `key`,
 `authorization`, …) are replaced with `[redacted]` before anything is written,
-so a log line cannot leak `NIDO_MASTER_KEY` or a password hash.
+so a log line cannot leak `CRIBTRACKER_MASTER_KEY` or a password hash.
 
 ## Development
 
@@ -213,7 +218,7 @@ cd api && npm test   # vitest
   `db/<familyId>.db`, plus a `registry.db` holding only email → family routing
   and instance settings
 - **Key derivation** — each family's file is keyed by an HKDF-SHA256 subkey
-  derived from `NIDO_MASTER_KEY`. The encrypted file *is* the tenant
+  derived from `CRIBTRACKER_MASTER_KEY`. The encrypted file *is* the tenant
   boundary; there is no `WHERE family_id = ?` filter inside a family database
 - **Deployment** — two containers (`api`, `web`) with data on a volume
 
@@ -239,7 +244,7 @@ workflow is run. `:latest` tracks the newest release, so pin a version for
 anything you rely on. Cutting a release also pins the hosted instance to the
 tag (Flux reconciles the manifests in a separate infrastructure repository),
 which means a release — not a pod restart — is what rolls production. See
-[Releases](https://www.nido-app.ca/project/releases/) for the
+[Releases](https://www.cribtracker.ca/project/releases/) for the
 tag meanings, or the short version: `:v<date>` to pin, `:main` to follow
 development, `:sha-<commit>` to roll back exactly.
 
@@ -265,11 +270,11 @@ than a public issue.
 
 A few things worth knowing before deploying:
 
-- `NIDO_MASTER_KEY` and `JWT_SECRET` are both mandatory everywhere — root
+- `CRIBTRACKER_MASTER_KEY` and `JWT_SECRET` are both mandatory everywhere — root
   Compose, `deploy/docker-compose`, and Kubernetes. There is no fallback key and
   no default JWT secret. The API resolves both before it binds a port, so a
   misconfigured process exits instead of serving traffic.
-- Choose `NIDO_MASTER_KEY` once, before any real data exists. It cannot be
+- Choose `CRIBTRACKER_MASTER_KEY` once, before any real data exists. It cannot be
   rotated later: every family's key is derived from it, and there is no
   recovery path without a backup of both the key and the data.
 - Avatars and attachments are stored encrypted, inside each family's own

@@ -87,7 +87,7 @@ export async function callFamilyRoute<T = any>(options: FamilyCallOptions): Prom
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         // Marks the actor in the request log without a DB column.
-        'X-Nido-Via': 'mcp',
+        'X-CribTracker-Via': 'mcp',
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),

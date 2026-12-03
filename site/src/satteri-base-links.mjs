@@ -67,7 +67,7 @@ export function baseRelativeLinks(base) {
 		};
 
 		return {
-			name: 'nido:base-relative-links',
+			name: 'cribtracker:base-relative-links',
 			element: {
 				filter: ['a', 'img', 'source', 'link'],
 				visit(node, ctx) {

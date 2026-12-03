@@ -1,9 +1,9 @@
 ---
 title: Releases
-description: How Nido is versioned, what a release contains, and which tag to pin.
+description: How CribTracker is versioned, what a release contains, and which tag to pin.
 ---
 
-Nido uses **CalVer**: the version is the date the release was cut —
+CribTracker uses **CalVer**: the version is the date the release was cut —
 `v2026.10.26` — with `.2`, `.3` added when a second release lands on the same
 day. The tag is the only version that means anything; the `version` fields in
 the `package.json` files stay at their initial placeholder because nothing
@@ -12,7 +12,7 @@ reads them, so they cannot disagree with a release.
 ## What a release is
 
 A release is a tag on `main`, cut by hand from the `Release` workflow in the
-[nido repository](https://github.com/stewartshea/nido). It is not on a
+[repository](https://github.com/stewartshea/nido). It is not on a
 schedule: a release is a claim that this commit is safe against someone's
 family data, and that is not a judgement a cron should make unattended.
 
@@ -41,7 +41,7 @@ when it is cut, and the manifest on the cluster says which release is running.
 | Tag | What it is | Use it for |
 | --- | --- | --- |
 | `:v<date>` | A release. Immutable. | Anything you rely on. |
-| `:latest` | The newest release. Moves when a new one is cut. | Trying Nido, nothing more. |
+| `:latest` | The newest release. Moves when a new one is cut. | Trying CribTracker, nothing more. |
 | `:main` | The newest merge to `main`. Unreleased. | Following development. |
 | `:sha-<commit>` | One commit, exactly. | Rolling back, or reproducing a bug. |
 | `:dev` | The newest build of an open pull request. | Previewing a change. |
@@ -62,8 +62,9 @@ Two properties of the data matter before any upgrade:
 - **Schema migrations run lazily** — the first time a family's database is
   opened after the upgrade, not when the container starts — and they are not
   reversible in place.
-- **`NIDO_MASTER_KEY` cannot be rotated.** If it is lost, the family databases
-  are unreadable, so confirm the key is safe before you touch the images.
+- **`CRIBTRACKER_MASTER_KEY` cannot be rotated.** If it is lost, the family
+  databases are unreadable, so confirm the key is safe before you touch the
+  images.
 
 Rolling back is safe while the newer version has not changed the data format.
 Pin `:sha-<commit>` for the exact build that was running before; that is what
@@ -109,7 +110,8 @@ change, so a broken highlight cannot reach `main`.
 
 ## The hosted instance
 
-[My Nido](../my-nido/) runs the same code under a pinned release tag, rolled by
-the same release step described above. There is no hosted-only build and no
-feature only one side can see; when My Nido is ahead of or behind what you are
-running, that is deployment timing, not a product difference.
+[My CribTracker](../my-cribtracker/) runs the same code under a pinned release
+tag, rolled by the same release step described above. There is no hosted-only
+build and no feature only one side can see; when My CribTracker is ahead of or
+behind what you are running, that is deployment timing, not a product
+difference.

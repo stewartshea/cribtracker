@@ -21,7 +21,7 @@ describe('parseCsvLines', () => {
 });
 
 describe('mapDiaperType', () => {
-	it('maps Narababy types to Nido types', () => {
+	it('maps Narababy types to CribTracker types', () => {
 		expect(mapDiaperType('Wet')).toBe('wet');
 		expect(mapDiaperType('Dirty')).toBe('dirty');
 		expect(mapDiaperType('Dirty Wet')).toBe('both');

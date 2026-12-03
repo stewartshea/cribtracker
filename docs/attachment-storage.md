@@ -101,9 +101,9 @@ behind, but never a real key pointing at half a file.
 
 ### Local filesystem
 
-`NIDO_BLOB_DIR`, defaulting to `<NIDO_DATA_DIR>/blobs`.
+`CRIBTRACKER_BLOB_DIR`, defaulting to `<CRIBTRACKER_DATA_DIR>/blobs`.
 
-**This is deliberately separate from `NIDO_DATA_DIR` itself.** SQLite over a
+**This is deliberately separate from `CRIBTRACKER_DATA_DIR` itself.** SQLite over a
 network filesystem is a corruption risk — locking and mmap do not behave across
 NFS or CIFS — so the database directory must stay local to a single replica.
 Attachment bytes carry no such constraint. Splitting the two is what allows:
@@ -150,7 +150,7 @@ temp-file dance, not a workaround for it.
 The existing backup path bundles a family's encrypted database with `tar.ts` and
 gzip. Attachments are already encrypted at rest under the same master key, so
 they can be archived as-is — **but only if the master key is preserved.** A blob
-archive without `NIDO_MASTER_KEY` is unreadable bytes, exactly like the database.
+archive without `CRIBTRACKER_MASTER_KEY` is unreadable bytes, exactly like the database.
 This is the same warning the database backup already carries, and it extends to
 attachments without exception.
 
@@ -162,8 +162,12 @@ records. Neither is wired up yet.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `NIDO_BLOB_DIR` | Where attachment bytes live. Point at a shared mount to scale out. | `<NIDO_DATA_DIR>/blobs` |
-| `NIDO_MASTER_KEY` | Root of all key derivation. **Cannot be rotated.** | *(required, no default)* |
+| `CRIBTRACKER_BLOB_DIR` | Where attachment bytes live. Point at a shared mount to scale out. | `<CRIBTRACKER_DATA_DIR>/blobs` |
+| `CRIBTRACKER_MASTER_KEY` | Root of all key derivation. **Cannot be rotated.** | *(required, no default)* |
+
+Both `CRIBTRACKER_*` names fall back to their legacy `NIDO_*` spelling
+(`NIDO_BLOB_DIR`, `NIDO_MASTER_KEY`, `NIDO_DATA_DIR`) so an existing install
+keeps working after the rebrand.
 
 ## 10. Files
 

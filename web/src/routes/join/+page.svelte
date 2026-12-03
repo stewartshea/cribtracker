@@ -4,7 +4,7 @@
 	import { authStore } from '$lib/stores/authStore';
 	import { familiesAPI } from '$lib/api/family';
 	import { AlertCircle, Check, Users } from 'lucide-svelte';
-	import NidoMark from '$lib/components/NidoMark.svelte';
+	import MascotLogo from '$lib/components/MascotLogo.svelte';
 
 	let familyId = '';
 	let token = '';
@@ -46,14 +46,14 @@
 </script>
 
 <svelte:head>
-	<title>Accept invitation · Nido</title>
+	<title>Accept invitation · CribTracker</title>
 </svelte:head>
 
 <div class="min-h-[80vh] flex flex-col items-center justify-center px-4 py-8">
 	<div class="text-center mb-8">
-		<div class="inline-flex items-center justify-center w-16 h-16 rounded-full border-2 border-accent/50 text-accent mb-4" aria-hidden="true"><NidoMark size={34} /></div>
-		<h1 class="text-4xl font-display font-bold text-ink mb-2">Nido</h1>
-		<p class="text-base text-ink-soft italic">tending to the home</p>
+		<div class="inline-flex justify-center mb-3"><MascotLogo size={140} /></div>
+		<h1 class="text-4xl font-display font-bold text-ink mb-2">CribTracker</h1>
+		<p class="text-base text-ink-soft italic">family &amp; home care</p>
 	</div>
 
 	<div class="w-full max-w-md bg-surface rounded-2xl shadow-card p-6 md:p-8 border border-line-soft">
@@ -79,7 +79,7 @@
 					<Users class="w-5 h-5" />
 				</div>
 				<h2 class="text-2xl font-display font-semibold text-ink">Family invitation</h2>
-				<p class="text-sm text-ink-soft mt-1">You've been invited to join a Nido family.</p>
+				<p class="text-sm text-ink-soft mt-1">You've been invited to join a CribTracker family.</p>
 			</div>
 
 			{#if error}

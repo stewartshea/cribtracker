@@ -63,7 +63,7 @@ export async function sendMail(s: AppSettings, to: string, message: MailContent)
 		connectionTimeout: SMTP_CONNECT_TIMEOUT_MS,
 		socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
 	});
-	const from = s.smtp_from || `Nido <nido@${s.smtp_host}>`;
+	const from = s.smtp_from || `CribTracker <cribtracker@${s.smtp_host}>`;
 	await transporter.sendMail({
 		from,
 		to,

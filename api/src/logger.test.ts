@@ -59,7 +59,7 @@ describe('isSecretKey', () => {
       'password',
       'passwordHash',
       'smtp_pass',
-      'NIDO_MASTER_KEY',
+      'CRIBTRACKER_MASTER_KEY',
       'Authorization',
       'jwtSecret',
       'apiKey',
@@ -103,7 +103,7 @@ describe('level filtering', () => {
 
 describe('record shape', () => {
   it('writes one JSON object per line with a stable envelope', () => {
-    const { logger, lines, records } = harness({ base: { service: 'nido-api' } });
+    const { logger, lines, records } = harness({ base: { service: 'cribtracker-api' } });
     logger.info('baby created', { subjectId: 7 });
 
     expect(lines).toHaveLength(1);
@@ -112,7 +112,7 @@ describe('record shape', () => {
       time: '2026-01-02T03:04:05.678Z',
       level: 'info',
       msg: 'baby created',
-      service: 'nido-api',
+      service: 'cribtracker-api',
       subjectId: 7,
     });
   });
@@ -133,16 +133,16 @@ describe('redaction', () => {
     const { logger, records } = harness();
     logger.info('smtp', {
       password: 'hunter2',
-      smtp: { host: 'mail.example', pass: 'letmein', user: 'nido' },
+      smtp: { host: 'mail.example', pass: 'letmein', user: 'cribtracker' },
       rows: [{ jwtSecret: 'abc' }],
     });
     expect(records()[0]).toEqual({
       time: '2026-01-02T03:04:05.678Z',
       level: 'info',
       msg: 'smtp',
-      service: 'nido-api',
+      service: 'cribtracker-api',
       password: '[redacted]',
-      smtp: { host: 'mail.example', pass: '[redacted]', user: 'nido' },
+      smtp: { host: 'mail.example', pass: '[redacted]', user: 'cribtracker' },
       rows: [{ jwtSecret: '[redacted]' }],
     });
   });
@@ -214,13 +214,13 @@ describe('value normalisation', () => {
 
 describe('child loggers', () => {
   it('inherits base fields and accumulates across generations', () => {
-    const { logger, records } = harness({ base: { service: 'nido-api' } });
+    const { logger, records } = harness({ base: { service: 'cribtracker-api' } });
     const withRequest = logger.child({ requestId: 'req-1' });
     const withUser = withRequest.child({ userId: 'u-9' });
 
     withUser.info('inside');
     expect(records()[0]).toMatchObject({
-      service: 'nido-api',
+      service: 'cribtracker-api',
       requestId: 'req-1',
       userId: 'u-9',
     });

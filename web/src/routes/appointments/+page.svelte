@@ -196,7 +196,7 @@
 	onMount(load);
 </script>
 
-<svelte:head><title>Upcoming · Nido</title></svelte:head>
+<svelte:head><title>Upcoming · CribTracker</title></svelte:head>
 
 <div class="max-w-3xl mx-auto px-4 py-4 md:py-6">
 	<button type="button" on:click={() => history.back()} class="mb-2 text-ink-soft hover:text-ink text-sm font-semibold">&larr; Back</button>

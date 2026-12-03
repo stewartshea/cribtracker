@@ -10,7 +10,7 @@ import { getRegistryClient, getFamilyClient } from './namespaces';
 import { MARK_ORPHANED_FAMILIES_SQL } from './migrations';
 import { NAMESPACE_HOUSEHOLD_ID } from './db-core';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 
 interface Account { email: string; token: string; userId: string; familyId: string }
 

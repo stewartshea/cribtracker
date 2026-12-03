@@ -5,13 +5,13 @@ description: Register the first account, add a baby, and invite the other caregi
 
 ## Back up the master key before you log in
 
-The very first thing worth doing is getting `NIDO_MASTER_KEY` out of the server
+The very first thing worth doing is getting `CRIBTRACKER_MASTER_KEY` out of the server
 and into your password manager. Every family's database is encrypted with a key
 derived from it, and there is no recovery path.
 
 ```bash
 # read it out of the .env you already have
-grep NIDO_MASTER_KEY /path/to/nido/.env
+grep CRIBTRACKER_MASTER_KEY /path/to/nido/.env
 ```
 
 Store it **somewhere other than the data volume** — a synced password manager
@@ -63,7 +63,7 @@ and is not recommended, because it destroys the audit trail of who logged what.
 
 Turn off your phone's Wi-Fi and log a feed. The form says **Feeding saved
 locally — will sync when connected** and holds the record under the
-`nido.outbox` localStorage key (capped to the most recent 200 entries), then
+`cribtracker.outbox` localStorage key (capped to the most recent 200 entries), then
 replays it on reconnect. This is what makes logging work in a basement or a
 hospital corridor.
 

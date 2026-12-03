@@ -3,7 +3,7 @@ import config from 'virtual:starlight/user-config';
 import { Icon } from '@astrojs/starlight/components';
 import { HOSTED_URL, withBase } from '../site.config';
 
-// Hosted option — My Nido, the logged-in SaaS. The docs link out to it in
+// Hosted option — My CribTracker, the logged-in SaaS. The docs link out to it in
 // several places; the header carries a compact login button too, so a visitor
 // who wants to skip reading and just use the app can get in one click.
 const HOSTED_LOGIN_URL = `${HOSTED_URL}/login`;
@@ -82,7 +82,7 @@ const links = config.social || [];
 			width: 0.42rem;
 			height: 0.42rem;
 			border-radius: 50%;
-			background: var(--nido-accent);
+			background: var(--ct-accent);
 			flex-shrink: 0;
 		}
 

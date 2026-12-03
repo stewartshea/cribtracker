@@ -24,7 +24,7 @@
 
 	async function restoreBackup() {
 		if (!activeFamilyId || !backupFile) {
-			fail('Choose a Nido backup file first.');
+			fail('Choose a CribTracker backup file first.');
 			return;
 		}
 		if (!confirm('Restore this backup into your family? Existing members are matched by name and skipped; records will be re-added.')) return;
@@ -53,7 +53,7 @@
 
 		<div class="border-t border-line-soft pt-4">
 			<h4 class="font-display font-semibold text-sm mb-2">Restore from backup</h4>
-			<p class="text-xs text-ink-soft mb-2">Choose a Nido backup JSON file. Members already present (matched by name) are skipped; their records will be re-added from the backup.</p>
+			<p class="text-xs text-ink-soft mb-2">Choose a CribTracker backup JSON file. Members already present (matched by name) are skipped; their records will be re-added from the backup.</p>
 			<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 				<input id="backup-file" type="file" accept=".json,application/json" on:change={onBackupFileSelected} class="block w-full text-sm text-ink border border-line rounded-md file:mr-3 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-primary file:text-on-primary" />
 				<button type="button" disabled={restoring || !backupFile} on:click={restoreBackup} class="bg-primary text-on-primary px-4 py-2 rounded-md hover:bg-primary disabled:opacity-50 shrink-0">

@@ -1,13 +1,13 @@
-# Nido Docker Setup
+# CribTracker Docker Setup
 
-Nido ships as two containers — `api` and `web`. The databases are **not**
+CribTracker ships as two containers — `api` and `web`. The databases are **not**
 part of any image: the API reads and writes SQLCipher-encrypted SQLite files
 under `/data` (`registry.db`, `db/<familyId>.db`, encrypted files at `/data/blobs`) on a
 **mounted volume**, so image builds and pulls never carry database state with
 them. There is no separate database service.
 
 Each family gets its own encrypted file, keyed by an HKDF-SHA256 subkey
-derived from `NIDO_MASTER_KEY`. The encrypted file *is* the tenant boundary.
+derived from `CRIBTRACKER_MASTER_KEY`. The encrypted file *is* the tenant boundary.
 
 ## Docker Files
 
@@ -25,7 +25,7 @@ derived from `NIDO_MASTER_KEY`. The encrypted file *is* the tenant boundary.
 ## Compose Files
 
 ### Root `docker-compose.yml` (development)
-- **api**: port 3000, `NIDO_MASTER_KEY`, `NIDO_DATA_DIR`, `JWT_SECRET`, and
+- **api**: port 3000, `CRIBTRACKER_MASTER_KEY`, `CRIBTRACKER_DATA_DIR`, `JWT_SECRET`, and
   the host folder `./data` bind-mounted to `/data` so the DBs and files live as
   plain, inspectable/backup-able files on the host
 - **web**: port 3001, `API_PROXY_TARGET=http://api:3000` (dev server forwards `/api` to the api service), depends on api
@@ -33,7 +33,7 @@ derived from `NIDO_MASTER_KEY`. The encrypted file *is* the tenant boundary.
 ### Deploy `deploy/docker-compose/docker-compose.yml`
 - Same two services, built from the repo root
 - DBs + encrypted files persisted on the **named volume `nido-data`** mounted at `/data`
-- `NIDO_MASTER_KEY` and `JWT_SECRET` are both required — compose fails fast if
+- `CRIBTRACKER_MASTER_KEY` and `JWT_SECRET` are both required — compose fails fast if
   either is unset
 - API exposes a `/health` healthcheck
 - For registry-published images (GHCR) replace the `build:`/`image:` blocks
@@ -70,8 +70,8 @@ snapshots every encrypted database plus `blobs/` into one gzipped tar.
 
 ```bash
 # daily at 03:17 via systemd/cron on the host
-NIDO_MASTER_KEY=... NIDO_DATA_DIR=/data \
-NIDO_BACKUP_DIR=/backups NIDO_BACKUP_PASSPHRASE=... \
+CRIBTRACKER_MASTER_KEY=... CRIBTRACKER_DATA_DIR=/data \
+CRIBTRACKER_BACKUP_DIR=/backups CRIBTRACKER_BACKUP_PASSPHRASE=... \
 docker run --rm -v nido-data:/data -v nido-backups:/backups \
   nido/api:latest node dist/backup-cli.js backup --keep 14
 ```
@@ -85,7 +85,7 @@ Two important properties:
   `integrity_check` on each snapshot before the archive is finalised.
 - **Photos are plaintext in the archive unless encrypted.** Databases are
   already SQLCipher-encrypted, and so are the blobs. Set
-  `NIDO_BACKUP_PASSPHRASE` to AES-256-GCM-encrypt the whole tar, which is what
+  `CRIBTRACKER_BACKUP_PASSPHRASE` to AES-256-GCM-encrypt the whole tar, which is what
   you want before shipping it off-box.
 
 Restore (`node dist/backup-cli.js restore --archive FILE`) decrypts if needed,
@@ -96,15 +96,15 @@ See `deploy/docker-compose/README.md` and `deploy/kubernetes/README.md` for
 per-platform scheduler examples.
 
 ## Environment Variables
-- `NIDO_MASTER_KEY`: hex secret that keys every per-family database
+- `CRIBTRACKER_MASTER_KEY`: hex secret that keys every per-family database
   (required in the deploy compose). `openssl rand -hex 32`. **Losing it means
   losing every family's data** — back it up separately from the volume
-- `NIDO_DATA_DIR`: runtime data directory holding `registry.db`,
+- `CRIBTRACKER_DATA_DIR`: runtime data directory holding `registry.db`,
   `db/<familyId>.db` and `blobs/` (default `/data`)
 - `JWT_SECRET`: Secret for JWT authentication (required in the deploy compose)
 - `PUBLIC_API_URL`: optional explicit API origin for the browser (defaults to same-origin `/api/v1`)
 - `API_PROXY_TARGET`: where the web server forwards `/api` (compose: `http://api:3000`, single-pod k8s: `http://localhost:3000`)
-- `NIDO_BLOB_DIR`: Photo storage directory (deploy compose, defaults to `/data/blobs`)
+- `CRIBTRACKER_BLOB_DIR`: Photo storage directory (deploy compose, defaults to `/data/blobs`)
 - `LOG_LEVEL`: API log verbosity — `debug`, `info` (default), `warn`, `error`,
   `silent`
 - `LOG_FORMAT`: API log format — `json` or `pretty`. Unset lets the API choose,
@@ -112,6 +112,11 @@ per-platform scheduler examples.
   terminal
 - `NOTIFY_ENABLED`: run the notification digest on a timer (default on)
 - `NOTIFY_INTERVAL_MINUTES`: how often the digest runs, default `60`
+
+The `CRIBTRACKER_*` names each fall back to their legacy `NIDO_*` spelling
+(`NIDO_MASTER_KEY`, `NIDO_DATA_DIR`, `NIDO_BLOB_DIR`, `NIDO_BACKUP_DIR`,
+`NIDO_BACKUP_PASSPHRASE`), so an existing `.env` keeps working without edits.
+When both are set, the `CRIBTRACKER_*` value wins.
 
 ## Notification digests
 The API container emails each family's newly firing inventory alerts on a timer,
@@ -151,7 +156,7 @@ back to exact log lines. Send an inbound `X-Request-Id` header to choose your
 own id.
 
 Field names that look like credentials are written as `[redacted]`, so no log
-line can contain `NIDO_MASTER_KEY`, `JWT_SECRET` or a password hash.
+line can contain `CRIBTRACKER_MASTER_KEY`, `JWT_SECRET` or a password hash.
 
 ## Build Hygiene
 A root `.dockerignore` excludes `data/`, `**/*.db*`, `node_modules/`, `.git/`,

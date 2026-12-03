@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import jwt from 'jsonwebtoken';
 import app from './server';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 
 async function requestJson(method: string, path: string, token: string | null, body?: unknown) {
 	const headers: Record<string, string> = { 'Content-Type': 'application/json' };

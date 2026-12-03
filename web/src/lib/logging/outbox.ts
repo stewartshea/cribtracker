@@ -4,7 +4,7 @@
 import { feedingAPI, sleepAPI } from '$lib/api/records';
 import { notify } from '$lib/stores/feedback';
 
-const KEY = 'nido.outbox';
+const KEY = 'cribtracker.outbox';
 
 export type OutboxKind = 'feeding' | 'sleep';
 

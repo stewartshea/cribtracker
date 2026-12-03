@@ -1,6 +1,6 @@
 # HOME Modules — PRD
 
-*Nido grows from a family tracker into the keeper of the nest itself: the
+*CribTracker grows from a family tracker into the keeper of the nest itself: the
 things a home owns, the care they need, the paper trail they generate, and the
 people who service them.*
 
@@ -17,7 +17,7 @@ A family owns things that need care on a schedule the family does not keep in
 its head: the car needs an oil change every 8,000 km *or* six months, whichever
 comes first; the tires get swapped to winters every November and back every
 April; the furnace filter is quarterly; the receipts for all of it live in a
-shoebox. Nido already tracks feeds and diapers with reminders, schedules, and
+shoebox. CribTracker already tracks feeds and diapers with reminders, schedules, and
 encrypted attachments — the HOME modules point the same machinery at the
 physical world around the family.
 
@@ -265,7 +265,7 @@ entry-level):
 Both live behind one **"Manuals" section on the asset page**, so the user never
 cares which form a given manual takes — tap, view. The QR-code-in-the-manual
 PDF case (a link to a file) is a manual file, not a link; the distinction is
-"does Nido hold the bytes."
+"does CribTracker hold the bytes."
 
 **Open (design pass):** a manual *library* — the same manual covering two
 assets (the furnace and the water heater share a venting manual) — is deferred
@@ -274,14 +274,14 @@ Cheap to migrate once `ref` is a table with its own id.
 
 ### 7.5 Populated details — what "add a car" should feel like
 
-When a user adds an asset, Nido should populate it with useful details, and
+When a user adds an asset, CribTracker should populate it with useful details, and
 the honest way to do that is **suggest, never assert**:
 
 - The identity quartet (`manufacturer`, `model`, `model_year`, `serial`) is
   optional input. Given it, **adding an asset suggests the schedule items that
   model typically needs** — a car pre-suggests oil change (time + meter),
   tire rotation, seasonal tire swap; a furnace pre-suggests filter changes.
-- Suggestions arrive **unchecked**. Nido never silently writes a schedule the
+- Suggestions arrive **unchecked**. CribTracker never silently writes a schedule the
   user didn't confirm — a wrong schedule is worse than an empty one, because
   the user trusts the reminders.
 - v1 ships a **curated template set** per category (hand-maintained, in the

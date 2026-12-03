@@ -1,5 +1,5 @@
 // logger.ts
-// Zero-dependency structured logger for the Nido API.
+// Zero-dependency structured logger for the CribTracker API.
 //
 // One record per line: JSON by default so log shippers (Fluent Bit, Loki,
 // Cloud Logging) and `kubectl logs` can parse it without a regex, and a
@@ -9,7 +9,7 @@
 // Two rules the rest of the codebase relies on:
 //
 //   1. Anything that looks like a credential is redacted before serialisation.
-//      This process holds NIDO_MASTER_KEY, JWT_SECRET, SMTP credentials and
+//      This process holds CRIBTRACKER_MASTER_KEY, JWT_SECRET, SMTP credentials and
 //      password hashes, so a log line is a place all of them can leak by
 //      accident. Enforcing it here means a new call site cannot forget.
 //   2. Fields are typed as `unknown` and normalised on the way out, so a
@@ -265,7 +265,7 @@ const MAX_QUEUED_LINES = 10_000;
 
 // Marked on the stream itself rather than in module state, so the guard still
 // holds when a test runner gives each test file a fresh module registry.
-const GUARDED = Symbol.for('nido.logger.stdoutGuarded');
+const GUARDED = Symbol.for('cribtracker.logger.stdoutGuarded');
 
 /**
  * Serialise writes to stdout. `stream.write` is asynchronous for pipes, so
@@ -294,7 +294,7 @@ export function createStdoutSink(stream: NodeJS.WritableStream = process.stdout)
       if (dropped > 0) {
         const count = dropped;
         dropped = 0;
-        pending.unshift(`${JSON.stringify({ time: new Date().toISOString(), level: 'error', msg: 'log lines dropped: stdout backpressure', service: 'nido-api', dropped: count })}\n`);
+        pending.unshift(`${JSON.stringify({ time: new Date().toISOString(), level: 'error', msg: 'log lines dropped: stdout backpressure', service: 'cribtracker-api', dropped: count })}\n`);
       }
       if (pending.length === 0) {
         flushing = false;
@@ -336,7 +336,7 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   const sink = options.sink ?? createStdoutSink();
   const now = options.now ?? (() => new Date().toISOString());
   const useColor = format === 'pretty' && process.stdout.isTTY === true;
-  const base: LogFields = { service: 'nido-api', ...options.base };
+  const base: LogFields = { service: 'cribtracker-api', ...options.base };
 
   const emit = (recordLevel: LogLevel, message: string, fields?: LogFields): void => {
     if (LEVELS[recordLevel] < threshold) return;

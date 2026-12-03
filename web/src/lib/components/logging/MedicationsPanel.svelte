@@ -206,7 +206,7 @@
 			<Plus class="w-4 h-4" aria-hidden="true" /> Add
 		</button>
 	</div>
-	<p class="text-xs text-ink-soft mb-3">A standing list. The schedule is what lets Nido remind you, rather than you logging every dose by hand.</p>
+	<p class="text-xs text-ink-soft mb-3">A standing list. The schedule is what lets CribTracker remind you, rather than you logging every dose by hand.</p>
 
 	{#if error}
 		<p class="text-sm text-danger-text mb-2">{error}</p>

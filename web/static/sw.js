@@ -1,6 +1,6 @@
 // Cache strategy changed in this revision — bump the name so old caches are
 // dropped rather than mixing a cache-first fetch handler with a stale shell.
-const CACHE_NAME = 'nido-v2';
+const CACHE_NAME = 'cribtracker-v1';
 const SHELL_ASSETS = [
   '/',
   '/favicon.ico',

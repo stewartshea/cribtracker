@@ -23,7 +23,7 @@ describe('Server', () => {
     
     const json = await res.json();
     expect(json).toHaveProperty('message');
-    expect(json.message).toContain('Welcome to the Nido API');
+    expect(json.message).toContain('Welcome to the CribTracker API');
   });
 
   it('should return health status', async () => {

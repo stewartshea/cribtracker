@@ -29,13 +29,12 @@ const ORIGIN =
 const STRUCTURED_DATA = JSON.stringify({
 	'@context': 'https://schema.org',
 	'@type': 'SoftwareApplication',
-	name: 'Nido',
-	alternateName: '巣',
+	name: 'CribTracker',
 	applicationCategory: 'HealthApplication',
 	operatingSystem: 'Docker, Linux, macOS',
 	description:
-		'A free, open source tracker for the things you care for and keep — starting with your baby, and growing to cover the whole home. Self-host it, or use My Nido, hosted in Canada.',
-	url: ORIGIN,
+		'A free, open source tracker for the things you care for and keep — starting with your baby, and growing to cover the whole home. Self-host it, or use My CribTracker, hosted in Canada.',
+	url: 'https://www.cribtracker.ca',
 	license: 'https://www.apache.org/licenses/LICENSE-2.0',
 	isAccessibleForFree: true,
 	offers: { '@type': 'Offer', price: '0', priceCurrency: 'CAD' },
@@ -51,20 +50,23 @@ export default defineConfig({
 		// The hosted page launched as /hosted/ and was renamed when the service
 		// got its own name. Astro writes the destination verbatim into the
 		// meta-refresh page, so it needs the base prefix baked in.
-		'/hosted': SITE_BASE === '/' ? '/my-nido' : `${SITE_BASE}/my-nido`,
+		'/hosted': SITE_BASE === '/' ? '/my-cribtracker' : `${SITE_BASE}/my-cribtracker`,
+		// The hosted page was called /my-nido/ before the rebrand; keep the old
+		// path resolving so existing links do not 404.
+		'/my-nido': SITE_BASE === '/' ? '/my-cribtracker' : `${SITE_BASE}/my-cribtracker`,
 	},
 	markdown: {
 		processor: satteri({ hastPlugins: [baseRelativeLinks(SITE_BASE)] }),
 	},
 	integrations: [
 		starlight({
-			title: 'Nido',
+			title: 'CribTracker',
 			description:
-				'A free, open source tracker for the things you care for and keep — starting with your baby, and growing to cover the whole home. Self-host it, or use My Nido — hosted in Canada, free.',
+				'A free, open source tracker for the things you care for and keep — starting with your baby, and growing to cover the whole home. Self-host it, or use My CribTracker — hosted in Canada, free.',
 			logo: {
 				light: './src/assets/crest.svg',
 				dark: './src/assets/crest-dark.svg',
-				alt: 'Nido nest mark',
+				alt: 'CribTracker',
 			},
 			customCss: ['./src/styles/global.css'],
 			head: [
@@ -108,7 +110,7 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'index' },
 						{ label: 'Features', slug: 'features' },
 						{ label: 'Self-hosting', slug: 'self-host' },
-						{ label: 'My Nido (hosted)', slug: 'my-nido' },
+						{ label: 'My CribTracker (hosted)', slug: 'my-cribtracker' },
 						{ label: 'Privacy policy', slug: 'privacy' },
 						{ label: 'Terms of use', slug: 'terms-of-use' },
 						{ label: 'Installation', slug: 'getting-started/installation' },
@@ -141,7 +143,7 @@ export default defineConfig({
 						{ label: 'Roadmap', slug: 'project/roadmap' },
 						{ label: 'Releases', slug: 'project/releases' },
 						{ label: 'Contributing', slug: 'project/contributing' },
-						{ label: 'Support Nido', slug: 'support' },
+						{ label: 'Support CribTracker', slug: 'support' },
 					],
 				},
 			],

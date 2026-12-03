@@ -159,7 +159,7 @@
 	});
 </script>
 
-<svelte:head><title>Household · Nido</title></svelte:head>
+<svelte:head><title>Household · CribTracker</title></svelte:head>
 
 <FeedbackToasts />
 
@@ -271,7 +271,7 @@
 					<h3 class="text-xl font-display font-semibold">What's due</h3>
 					<a href="/assets" class="text-sm font-semibold text-accent hover:underline">All assets &rarr;</a>
 				</div>
-				<p class="text-sm text-ink-soft">Nothing overdue or coming up. Give an asset a schedule and Nido will remind you.</p>
+				<p class="text-sm text-ink-soft">Nothing overdue or coming up. Give an asset a schedule and CribTracker will remind you.</p>
 			</div>
 		{/if}
 	{/if}

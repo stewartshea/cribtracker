@@ -44,14 +44,15 @@ build daemon or be baked into an image, regardless of which Compose file or
 | File | Data location | Use |
 | --- | --- | --- |
 | `docker-compose.yml` (root) | `./data` bind mount | Development — data as plain, inspectable host files |
-| `deploy/docker-compose/docker-compose.yml` | `nido-data` named volume | Single-host deployment |
+| `deploy/docker-compose/docker-compose.yml` | `nido-data` named volume (name kept from before the rebrand so an existing volume is not orphaned) | Single-host deployment |
 
 The root file bind-mounts the host folder so the databases and blobs live as
 ordinary files you can inspect and back up with `tar`. The deploy file uses a
 named volume, which needs a `docker run --rm -v …` incantation to archive.
 
-Both require `NIDO_MASTER_KEY` and `JWT_SECRET`; the deploy file enforces it
-in the Compose variable interpolation so it fails before building anything.
+Both require `CRIBTRACKER_MASTER_KEY` (or the legacy `NIDO_MASTER_KEY`) and
+`JWT_SECRET`; the deploy file enforces it in the Compose variable interpolation
+so it fails before building anything.
 
 ## Starting from clean state
 

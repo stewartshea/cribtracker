@@ -189,7 +189,7 @@ describe('an interval rule clears from a recorded event, not just a manual done'
 	});
 });
 
-describe('a category Nido cannot watch is rejected, not silently inert', () => {
+describe('a category CribTracker cannot watch is rejected, not silently inert', () => {
 	it('rejects an unknown category with a 400', async () => {
 		const memberId = await addMember('Unknown');
 		const res = await call('POST', token, '/api/v1/reminders', {
@@ -197,7 +197,7 @@ describe('a category Nido cannot watch is rejected, not silently inert', () => {
 			conditions: [{ category: 'teleportation' }],
 		});
 		expect(res.status).toBe(400);
-		expect(String(res.body.error)).toMatch(/not something Nido can watch/i);
+		expect(String(res.body.error)).toMatch(/not something CribTracker can watch/i);
 	});
 
 	it('rejects an option value the category does not have', async () => {

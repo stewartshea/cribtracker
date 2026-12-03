@@ -1,26 +1,26 @@
 ---
 title: User guide
-description: Day-to-day use of Nido — signing in, logging, correcting mistakes, adding people, inventory, reminders, and settings.
+description: Day-to-day use of CribTracker — signing in, logging, correcting mistakes, adding people, inventory, reminders, and settings.
 ---
 
 <!-- feature-update: v2026.11.04 -->
 :::note[New in v2026.11.04: five places and a start page you choose]
 The app now has five destinations — **Household**, **Family**, **Inventory**,
-**Reports**, and **Notifications** — and Nido opens on the page you pin. That
+**Reports**, and **Notifications** — and CribTracker opens on the page you pin. That
 works because each one is a top-level route with its own URL, not a tile inside
 a single home screen. Open **Settings → Profile**, choose a **Default start
-page**, then reopen Nido to land there.
+page**, then reopen CribTracker to land there.
 :::
 <!-- /feature-update -->
 
 This is the app walkthrough. [Features →](../features/) is what exists;
-this is what you do with it. If you have not run Nido yet, start with
+this is what you do with it. If you have not run CribTracker yet, start with
 [Installation →](../getting-started/installation/) and
 [First run →](../getting-started/first-run/).
 
 ## Signing in
 
-Nido serves the app on port **3001**. Open it and sign in with email and
+CribTracker serves the app on port **3001**. Open it and sign in with email and
 password.
 
 - **Forgot password** sends a reset link to the address on the account.
@@ -42,7 +42,7 @@ desktop and the bottom bar on a phone: **Household**, **Family**,
 **Inventory**, **Reports**, and **Notifications**. Settings lives in the
 account menu in the header.
 
-By default, opening Nido or tapping the egg-in-nest mark in the header takes
+By default, opening CribTracker or tapping the CribTracker mark in the header takes
 you to **Family**. You can pin any pillar (**Family**, **Household**,
 **Inventory**, or **Reports**) as your default **Start page** from the header
 account menu (**Pin this page as start**) or under **Settings → Profile**.
@@ -147,7 +147,7 @@ An **adult** member can be tracked like anyone else. Two of their categories
 work a little differently:
 
 - **Medications** are a standing list — name, dose, frequency, start date —
-  rather than one record per dose. Nido works out what is **due** from the
+  rather than one record per dose. CribTracker works out what is **due** from the
   frequency, shows it on the member's page and under **Notifications →
   Needs attention now**, and **Taken** logs the dose for you.
 - **Vitals** — blood pressure, pulse, temperature, oxygen saturation — are
@@ -250,7 +250,7 @@ item stops raising a notification instead of counting negative days.
 
 ### Predicting a size change
 
-Set a **weight band** on each diaper size and Nido fits a trend through the
+Set a **weight band** on each diaper size and CribTracker fits a trend through the
 weights you have recorded — it needs at least two — then projects the day
 the next size is needed. That is the difference between buying size 4 in
 advance and discovering at 2am that there are none left.
@@ -340,7 +340,7 @@ Then the durable things get their own pages:
   history stays. An asset can be scoped to a home, or just belong to the
   family.
 - **Add a meter** for anything the asset counts — odometer, run-hours, cycles.
-  Record a reading whenever you happen to see one; Nido interpolates between
+  Record a reading whenever you happen to see one; CribTracker interpolates between
   the last two readings, so a schedule can trigger off distance without
   anyone logging mileage daily.
 - **Add a schedule** for recurring care. Interval ("every six months"), meter
@@ -373,13 +373,13 @@ under **Photos, manuals & files**.
 There are two ways to turn a receipt into a maintenance entry:
 
 1. **One-step `+ Log from receipt`** — on an asset's page under **History**, tap
-   **+ Log from receipt** and select one or more receipt photos or PDFs. Nido
+   **+ Log from receipt** and select one or more receipt photos or PDFs. CribTracker
    extracts the text across all pages, matches the work against the asset's
    active schedules or common tasks (like brake service or oil change), reads
    the date and total cost, saves the entry with every page attached, and opens
    the entry so you can review or tweak any field.
 2. **Smart prefill inside `+ Log maintenance`** — open **+ Log maintenance** and
-   select your receipt photo(s) at the top of the form; Nido previews the OCR
+   select your receipt photo(s) at the top of the form; CribTracker previews the OCR
    hints and fills in any blank task, date, cost, and notes fields before you
    press **Save entry**.
 
@@ -424,10 +424,10 @@ connection fails rather than waiting, so enter it again once you are back.
 
 **Settings → Agents → Agent access** mints an opaque token an AI agent uses to
 read your family and log against it over the **Model Context Protocol**. A token
-is shown **once** — Nido stores only its hash — can be labelled, and is
+is shown **once** — CribTracker stores only its hash — can be labelled, and is
 **revoked** at any time, with access ending at the next request. The panel also
 produces a ready-to-paste MCP config. Only an owner or admin can create or
-revoke a token, and Nido runs no model of its own.
+revoke a token, and CribTracker runs no model of its own.
 
 See [Agent access (MCP) →](../reference/agent-access/) for the endpoint and the
 full tool list.
@@ -455,18 +455,18 @@ count rather than reading as one family per account.
 
 ### Theme
 
-Nido ships light and dark variants of **Forest**, **Sage**, **Slate**,
+CribTracker ships light and dark variants of **Forest**, **Sage**, **Slate**,
 **Espresso**, **Terracotta**, **Ocean**, and **Blush**. The picker sits in
 the header, and your choice is applied before the page renders — so there is
 no flash of the default palette on load.
 
 ## Bringing your history with you
 
-Under **Settings → Import**, Nido imports a **NaraBaby CSV export**;
+Under **Settings → Import**, CribTracker imports a **NaraBaby CSV export**;
 **Settings → Backup** restores from a backup file or a restore point.
 
 For a complete copy of your own data, download the backup. It is a file you
-can read without Nido running.
+can read without CribTracker running.
 
 To move a whole instance to new hardware, that is
 [Backup & restore →](backup-and-restore/) — the data volume **and** the
@@ -475,5 +475,5 @@ master key, kept together.
 ## Getting help
 
 Something wrong, or a question the docs do not answer?
-[Support Nido →](../support/) lists the repository and the sponsorship
+[Support CribTracker →](../support/) lists the repository and the sponsorship
 options, and an issue on the tracker is the fastest route to a fix.

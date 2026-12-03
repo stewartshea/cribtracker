@@ -4,7 +4,7 @@ export default {
 	theme: {
 		extend: {
 			colors: {
-				// Semantic tokens backed by the Nido theme engine (CSS variables in app.css).
+				// Semantic tokens backed by the CribTracker theme engine (CSS variables in app.css).
 				page: 'rgb(var(--c-page) / <alpha-value>)',
 				surface: 'rgb(var(--c-surface) / <alpha-value>)',
 				surface2: 'rgb(var(--c-surface2) / <alpha-value>)',
