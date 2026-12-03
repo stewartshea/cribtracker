@@ -61,11 +61,13 @@
 			</div>
 		</div>
 	{/if}
-	<div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+	<div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
 		{#each quick as c}
 			<div class="relative">
-				<button type="button" on:click={() => pick(c.id)} class="w-full min-h-[5.5rem] px-2 py-3 bg-surface rounded-xl shadow-sm border border-line-soft flex flex-col items-center justify-center gap-1.5 hover:border-accent hover:bg-accent-soft/30 active:scale-95 transition">
-					<svelte:component this={c.icon} class="w-5 h-5 text-accent" />
+				<button type="button" on:click={() => pick(c.id)} class="w-full min-h-[5.75rem] px-2.5 py-3 bg-surface rounded-2xl shadow-card border border-line-soft/70 flex flex-col items-center justify-center gap-2 hover:shadow-soft hover:border-accent/60 active:scale-[0.97] transition">
+					<span class="w-10 h-10 rounded-xl bg-accent-soft/80 text-link flex items-center justify-center">
+						<svelte:component this={c.icon} class="w-5 h-5" />
+					</span>
 					<span class="text-xs font-semibold text-ink text-center leading-tight">{c.label}</span>
 				</button>
 				{#if quick.length > 1}
@@ -74,18 +76,20 @@
 						on:click={() => dispatch('unpin', { kind: c.id })}
 						aria-label={`Unpin ${c.label}`}
 						title="Remove from Quick Actions"
-						class="absolute top-1 right-1 w-5 h-5 rounded-full bg-surface2 text-ink-soft hover:text-danger-text text-xs leading-none"
+						class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-surface2 text-ink-soft hover:text-danger-text text-xs leading-none"
 					>&minus;</button>
 				{/if}
 			</div>
 		{/each}
-		<button type="button" on:click={() => (otherOpen = !otherOpen)} aria-expanded={otherOpen} class="min-h-[5.5rem] px-2 py-3 bg-surface rounded-xl shadow-sm border border-dashed border-line-soft flex flex-col items-center justify-center gap-1.5 hover:border-accent active:scale-95 transition">
-			{#if otherOpen}
-				<ChevronDown class="w-5 h-5 text-accent" />
-			{:else}
-				<Plus class="w-5 h-5 text-accent" />
-			{/if}
-			<span class="text-xs font-semibold text-ink text-center leading-tight">Other</span>
+		<button type="button" on:click={() => (otherOpen = !otherOpen)} aria-expanded={otherOpen} class="min-h-[5.75rem] px-2.5 py-3 bg-surface/75 rounded-2xl border border-dashed border-line flex flex-col items-center justify-center gap-2 hover:bg-surface hover:border-accent/60 active:scale-[0.97] transition">
+			<span class="w-10 h-10 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center">
+				{#if otherOpen}
+					<ChevronDown class="w-5 h-5" />
+				{:else}
+					<Plus class="w-5 h-5" />
+				{/if}
+			</span>
+			<span class="text-xs font-semibold text-ink-soft text-center leading-tight">Other</span>
 		</button>
 	</div>
 	{#if otherOpen}

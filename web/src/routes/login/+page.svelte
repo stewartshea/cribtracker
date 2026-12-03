@@ -189,13 +189,13 @@
 </script>
 
 <div class="min-h-[80vh] flex flex-col items-center justify-center px-4 py-8">
-	<div class="text-center mb-8">
-		<div class="inline-flex justify-center mb-3"><MascotLogo size={140} /></div>
-		<h1 class="text-4xl font-display font-bold text-ink mb-2">CribTracker</h1>
-		<p class="text-base text-ink-soft italic">family &amp; home care</p>
+	<div class="text-center mb-7">
+		<div class="inline-flex justify-center mb-2"><MascotLogo size={148} /></div>
+		<h1 class="text-3xl md:text-4xl font-display font-bold text-ink tracking-tight mb-1">CribTracker</h1>
+		<p class="text-sm font-medium text-ink-soft">Family &amp; home care, in one private app</p>
 	</div>
 
-	<div class="w-full max-w-md bg-surface rounded-2xl shadow-card p-6 md:p-8 border border-line-soft">
+	<div class="w-full max-w-md bg-surface rounded-2xl shadow-soft p-6 md:p-8 border border-line-soft/80">
 		{#if error}
 			<div class="mb-6 bg-danger border border-danger text-danger-text px-4 py-3 rounded-md text-sm"><AlertCircle class="w-4 h-4 inline mr-1 align-[-1px]" aria-hidden="true" />{error}</div>
 		{/if}
@@ -214,7 +214,7 @@
 					<label for="password" class="block text-sm font-medium text-ink-soft mb-1">Password</label>
 					<input type="password" id="password" bind:value={password} required class="w-full min-h-[44px] px-4 py-2 border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-accent" placeholder="••••••••" />
 				</div>
-				<button type="submit" disabled={loading} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary disabled:opacity-50 font-semibold mt-2">
+				<button type="submit" disabled={loading} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary-hover disabled:opacity-50 font-semibold mt-2">
 					{loading ? 'Signing in...' : 'Sign In'}
 				</button>
 			</form>
@@ -246,7 +246,7 @@
 					<label for="reg-password" class="block text-sm font-medium text-ink-soft mb-1">Password</label>
 					<input type="password" id="reg-password" bind:value={regPassword} required minlength="6" class="w-full min-h-[44px] px-4 py-2 border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-accent" placeholder="••••••••" />
 				</div>
-				<button type="submit" disabled={loading} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary disabled:opacity-50 font-semibold mt-2">
+				<button type="submit" disabled={loading} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary-hover disabled:opacity-50 font-semibold mt-2">
 					{loading ? 'Creating account...' : 'Register'}
 				</button>
 			</form>
@@ -263,7 +263,7 @@
 						<label for="reset-new-password" class="block text-sm font-medium text-ink-soft mb-1">New password</label>
 						<input type="password" id="reset-new-password" bind:value={resetNewPassword} required minlength="6" class="w-full min-h-[44px] px-4 py-2 border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-accent" placeholder="••••••••" />
 					</div>
-					<button type="submit" class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary font-semibold">Update password</button>
+					<button type="submit" class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary-hover font-semibold">Update password</button>
 				</form>
 				{#if resetDone}
 					<p class="text-sm text-ink-soft mt-4 text-center">Password updated — you can now sign in.</p>
@@ -275,7 +275,7 @@
 						<label for="reset-email" class="block text-sm font-medium text-ink-soft mb-1">Email</label>
 						<input type="email" id="reset-email" bind:value={resetEmail} required class="w-full min-h-[44px] px-4 py-2 border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-accent" placeholder="your@email.com" />
 					</div>
-					<button type="submit" class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary font-semibold">Send reset link</button>
+					<button type="submit" class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary-hover font-semibold">Send reset link</button>
 					{#if resetRequestSent}
 						<p class="text-sm text-ink-soft mt-4 text-center">If that email exists, a reset link has been sent.</p>
 					{/if}

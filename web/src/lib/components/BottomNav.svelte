@@ -15,22 +15,22 @@
 	});
 </script>
 
-<nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-line-soft pb-safe md:hidden">
-	<div class="grid grid-cols-5 h-20 px-1">
+<nav class="fixed bottom-3 left-3 right-3 z-40 rounded-2xl bg-surface/95 backdrop-blur-md border border-line-soft shadow-soft md:hidden pb-safe">
+	<div class="grid grid-cols-5 h-[4.5rem] px-1.5">
 		{#each navItems as item}
 			{@const isActive = isNavItemActive(item, pathname)}
 			<a
 				href={item.href}
-				class="flex flex-col items-center justify-center gap-1 h-full text-ink"
+				class="flex flex-col items-center justify-center gap-1 h-full min-h-[48px] text-ink"
 				aria-current={isActive ? 'page' : undefined}
 			>
-				<span class="relative flex items-center justify-center w-11 h-11 rounded-full transition-colors {isActive ? 'bg-accent text-on-accent' : 'text-ink-soft'}">
-					<svelte:component this={item.icon} size={22} strokeWidth={isActive ? 2.4 : 2} />
+				<span class="relative flex items-center justify-center w-11 h-8 rounded-full transition-colors {isActive ? 'bg-primary text-on-primary shadow-sm' : 'text-ink-soft'}">
+					<svelte:component this={item.icon} size={20} strokeWidth={isActive ? 2.3 : 1.9} />
 					{#if item.id === 'notifications' && $notificationCount > 0}
-						<span class="absolute top-0.5 right-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-danger text-danger-text text-[10px] font-bold flex items-center justify-center border border-surface" aria-label="{$notificationCount} need attention">{$notificationCount > 9 ? '9+' : $notificationCount}</span>
+						<span class="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-danger text-danger-text text-[10px] font-bold flex items-center justify-center border border-surface" aria-label="{$notificationCount} need attention">{$notificationCount > 9 ? '9+' : $notificationCount}</span>
 					{/if}
 				</span>
-				<span class="text-[11px] font-medium leading-none {isActive ? 'text-ink' : 'text-ink-soft'}">{item.label}</span>
+				<span class="text-[11px] font-semibold leading-none {isActive ? 'text-ink' : 'text-ink-soft'}">{item.label}</span>
 			</a>
 		{/each}
 	</div>

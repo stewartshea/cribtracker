@@ -69,8 +69,8 @@
 			</p>
 		</div>
 		<div class="flex items-center gap-3">
-			<a href="/reports" class="text-sm font-semibold text-accent hover:underline">Usage reports &rarr;</a>
-			<a href="/notifications" class="text-sm font-semibold text-accent hover:underline">Notification rules &rarr;</a>
+			<a href="/reports" class="text-sm font-semibold text-link hover:underline">Usage reports &rarr;</a>
+			<a href="/notifications" class="text-sm font-semibold text-link hover:underline">Notification rules &rarr;</a>
 		</div>
 	</div>
 

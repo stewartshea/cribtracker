@@ -144,126 +144,128 @@
 	<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
 		{#each orderedTiles as t (t)}
 		{#if t === 'growth'}
-			<button type="button" on:click={() => dispatch('log', { kind: 'growth' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					{#if age}<Baby class="w-5 h-5 text-ink-soft" aria-hidden="true" />{:else}<TrendingUp class="w-5 h-5 text-ink-soft" aria-hidden="true" />{/if}
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">{age ? 'Age' : 'Measurement'}</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'growth' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-ok text-ok-text flex items-center justify-center shrink-0" aria-hidden="true">
+						{#if age}<Baby class="w-4 h-4" />{:else}<TrendingUp class="w-4 h-4" />{/if}
+					</span>
+					<p class="text-xs text-ink-soft font-semibold">{age ? 'Age' : 'Measurement'}</p>
 				</div>
 				{#if age}
-					<p class="text-2xl font-display font-semibold text-ink">{age.value}{#if age.unit} <span class="text-sm text-ink-soft font-sans font-normal">{age.unit}</span>{/if}</p>
+					<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{age.value}{#if age.unit} <span class="text-sm text-ink-soft font-sans font-medium">{age.unit}</span>{/if}</p>
 					{#if summary.latestGrowth}
 						{@const measurement = formatGrowthHeadline(summary.latestGrowth)}
-						<p class="text-sm text-ink-soft mt-1 truncate">{measurement ?? 'measurement recorded'}</p>
-						<p class="text-xs text-ink-soft mt-0.5">{ago(summary.latestGrowth.measurement_date)}</p>
+						<p class="text-sm text-ink-soft mt-1 truncate tabular-nums">{measurement ?? 'measurement recorded'}</p>
+						<p class="text-xs text-ink-soft/80 mt-0.5">{ago(summary.latestGrowth.measurement_date)}</p>
 					{:else}
 						<p class="text-sm text-ink-soft mt-1">Add measurement</p>
 					{/if}
 				{:else}
 					{@const measurement = formatGrowthHeadline(summary.latestGrowth)}
-					<p class="text-xl font-display font-semibold text-ink">{measurement ?? '—'}</p>
+					<p class="text-xl font-display font-bold tracking-tight tabular-nums text-ink">{measurement ?? '—'}</p>
 					<p class="text-xs text-ink-soft mt-1">{summary.latestGrowth ? ago(summary.latestGrowth.measurement_date) : 'no measurement recorded'}</p>
 				{/if}
 			</button>
 		{:else if t === 'feeds'}
-			<button type="button" on:click={() => dispatch('log', { kind: 'feeds' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-primary hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<span class="shrink-0" aria-hidden="true"><Milk class="w-5 h-5" /></span>
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Feed</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'feeds' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-ok text-ok-text flex items-center justify-center shrink-0" aria-hidden="true"><Milk class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last feed</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{summary.latestFeeding ? ago(summary.latestFeeding.end_time || summary.latestFeeding.start_time) : '—'}</p>
-				<p class="text-xs text-ink-soft mt-1">{summary.latestFeeding ? clock(summary.latestFeeding.end_time || summary.latestFeeding.start_time) : ''}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{summary.latestFeeding ? ago(summary.latestFeeding.end_time || summary.latestFeeding.start_time) : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1 tabular-nums">{summary.latestFeeding ? clock(summary.latestFeeding.end_time || summary.latestFeeding.start_time) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{summary.latestFeeding?.type || 'no feed recorded'}</p>
-				{#if by(summary.latestFeeding)}<p class="text-xs text-ink-soft mt-0.5">by {by(summary.latestFeeding)}</p>{/if}
+				{#if by(summary.latestFeeding)}<p class="text-xs text-ink-soft/80 mt-0.5">by {by(summary.latestFeeding)}</p>{/if}
 			</button>
 		{:else if t === 'pumping'}
 			<!-- The parent's side, and deliberately its own tile: a pump is not the
 			     baby feeding, and "time since the breast was last used" is a supply
 			     question that a bottle or a bowl of solids does not answer. -->
-			<button type="button" on:click={() => dispatch('log', { kind: 'pumping' })} data-testid="last-pump" class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<span class="shrink-0" aria-hidden="true"><Milk class="w-5 h-5" /></span>
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Pump</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'pumping' })} data-testid="last-pump" class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-link flex items-center justify-center shrink-0" aria-hidden="true"><Milk class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last pump</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{summary.latestPump ? ago(summary.latestPump.end_time || summary.latestPump.start_time) : '—'}</p>
-				<p class="text-xs text-ink-soft mt-1">{summary.latestPump ? clock(summary.latestPump.end_time || summary.latestPump.start_time) : ''}</p>
-				<p class="text-sm text-ink-soft mt-0.5">
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{summary.latestPump ? ago(summary.latestPump.end_time || summary.latestPump.start_time) : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1 tabular-nums">{summary.latestPump ? clock(summary.latestPump.end_time || summary.latestPump.start_time) : ''}</p>
+				<p class="text-sm text-ink-soft mt-0.5 tabular-nums">
 					{#if summary.latestPump?.amount}{summary.latestPump.amount} {summary.latestPump.amount_unit || 'oz'}{:else if summary.latestPump?.duration}{formatElapsed(summary.latestPump.duration)}{:else}no pump recorded{/if}
 				</p>
-				{#if by(summary.latestPump)}<p class="text-xs text-ink-soft mt-0.5">by {by(summary.latestPump)}</p>{/if}
+				{#if by(summary.latestPump)}<p class="text-xs text-ink-soft/80 mt-0.5">by {by(summary.latestPump)}</p>{/if}
 			</button>
 		{:else if t === 'diapers'}
-			<button type="button" on:click={() => dispatch('log', { kind: 'diapers' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-accent hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<span class="shrink-0" aria-hidden="true"><Baby class="w-5 h-5" /></span>
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Diaper</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'diapers' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-accent-soft text-link flex items-center justify-center shrink-0" aria-hidden="true"><Baby class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last diaper</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{summary.latestDiaper ? ago(summary.latestDiaper.change_time) : '—'}</p>
-				<p class="text-xs text-ink-soft mt-1">{summary.latestDiaper ? clock(summary.latestDiaper.change_time) : ''}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{summary.latestDiaper ? ago(summary.latestDiaper.change_time) : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1 tabular-nums">{summary.latestDiaper ? clock(summary.latestDiaper.change_time) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{summary.latestDiaper?.type || 'no change recorded'}</p>
-				{#if by(summary.latestDiaper)}<p class="text-xs text-ink-soft mt-0.5">by {by(summary.latestDiaper)}</p>{/if}
+				{#if by(summary.latestDiaper)}<p class="text-xs text-ink-soft/80 mt-0.5">by {by(summary.latestDiaper)}</p>{/if}
 			</button>
 		{:else if t === 'sleep'}
-			<button type="button" on:click={() => dispatch('log', { kind: 'sleep' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-ink hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<span class="shrink-0" aria-hidden="true"><Moon class="w-5 h-5" /></span>
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Sleep</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'sleep' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink flex items-center justify-center shrink-0" aria-hidden="true"><Moon class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last sleep</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{summary.latestSleep ? ago(summary.latestSleep.start_time) : '—'}</p>
-				<p class="text-xs text-ink-soft mt-1">{summary.latestSleep ? clock(summary.latestSleep.start_time) : ''}</p>
-				<p class="text-sm text-ink-soft mt-0.5">{summary.latestSleep?.duration ? formatElapsed(summary.latestSleep.duration) : 'no sleep recorded'}</p>
-				{#if by(summary.latestSleep)}<p class="text-xs text-ink-soft mt-0.5">by {by(summary.latestSleep)}</p>{/if}
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{summary.latestSleep ? ago(summary.latestSleep.start_time) : '—'}</p>
+				<p class="text-xs text-ink-soft mt-1 tabular-nums">{summary.latestSleep ? clock(summary.latestSleep.start_time) : ''}</p>
+				<p class="text-sm text-ink-soft mt-0.5 tabular-nums">{summary.latestSleep?.duration ? formatElapsed(summary.latestSleep.duration) : 'no sleep recorded'}</p>
+				{#if by(summary.latestSleep)}<p class="text-xs text-ink-soft/80 mt-0.5">by {by(summary.latestSleep)}</p>{/if}
 			</button>
 		{:else if t === 'vaccines'}
-			<button type="button" on:click={() => dispatch('log', { kind: 'vaccines' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Syringe class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Next Vaccination</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'vaccines' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center shrink-0" aria-hidden="true"><Syringe class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Next vaccination</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{nextVaccine ? ago(nextVaccine.next_due_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{nextVaccine ? ago(nextVaccine.next_due_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{nextVaccine ? clock(nextVaccine.next_due_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{nextVaccine?.name || 'nothing scheduled'}</p>
 			</button>
 		{:else if t === 'medication'}
 			{@const m = latestByKind.medication}
-			<button type="button" on:click={() => dispatch('log', { kind: 'medication' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Pill class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Medication</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'medication' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-danger text-danger-text flex items-center justify-center shrink-0" aria-hidden="true"><Pill class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last medication</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no medication recorded'}</p>
 			</button>
 		{:else if t === 'vitals'}
 			{@const v = latestVital}
-			<button type="button" on:click={() => dispatch('log', { kind: 'vitals' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<HeartPulse class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Vitals</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'vitals' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-danger text-danger-text flex items-center justify-center shrink-0" aria-hidden="true"><HeartPulse class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last vitals</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{v ? (v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : v.value) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{v ? (v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : v.value) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{v ? ago(v.recordedAt) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{v ? `${v.kind}${v.unit ? ` · ${v.unit}` : ''}` : 'no vitals recorded'}</p>
 			</button>
 		{:else if t === 'vitamins'}
 			{@const m = latestByKind.vitamins}
-			<button type="button" on:click={() => dispatch('log', { kind: 'vitamins' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Apple class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Vitamin</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'vitamins' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-ok text-ok-text flex items-center justify-center shrink-0" aria-hidden="true"><Apple class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last vitamin</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no vitamin recorded'}</p>
 			</button>
 		{:else if t === 'grooming'}
 			{@const m = latestByKind.grooming}
-			<button type="button" on:click={() => dispatch('log', { kind: 'grooming' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Scissors class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Grooming</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'grooming' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center shrink-0" aria-hidden="true"><Scissors class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last grooming</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || m?.category || 'no grooming recorded'}</p>
 			</button>
@@ -271,67 +273,67 @@
 			<!-- "What is next", not "what was last". Any future-dated entry --
 			     appointment, medical visit, routine -- counts, and this tile is
 			     always present rather than waiting on an "appointments" category. -->
-			<a href="/appointments" data-testid="upcoming-tile" class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-accent hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition block">
-				<div class="flex items-center gap-2 mb-1">
-					<CalendarClock class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Upcoming</p>
+			<a href="/appointments" data-testid="upcoming-tile" class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition block">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-accent-soft text-link flex items-center justify-center shrink-0" aria-hidden="true"><CalendarClock class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Upcoming</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{nextUpcoming ? up(nextUpcoming.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{nextUpcoming ? up(nextUpcoming.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{nextUpcoming ? formatTime(nextUpcoming.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{nextUpcoming?.title || 'nothing coming up'}</p>
 			</a>
 		{:else if t === 'appointments'}
 			{@const m = latestByKind.appointments}
-			<button type="button" on:click={() => dispatch('log', { kind: 'appointments' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Calendar class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Appointment</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'appointments' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center shrink-0" aria-hidden="true"><Calendar class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last appointment</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no appointment recorded'}</p>
 			</button>
 		{:else if t === 'medical'}
 			{@const m = latestByKind.medical}
-			<button type="button" on:click={() => dispatch('log', { kind: 'medical' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Stethoscope class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Medical</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'medical' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center shrink-0" aria-hidden="true"><Stethoscope class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last medical</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no medical recorded'}</p>
 			</button>
 		{:else if t === 'milestones'}
 			{@const m = latestByKind.milestones}
-			<button type="button" on:click={() => dispatch('log', { kind: 'milestones' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Award class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Milestone</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'milestones' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-accent-soft text-link flex items-center justify-center shrink-0" aria-hidden="true"><Award class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last milestone</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no milestone recorded'}</p>
 			</button>
 		{:else if t === 'firsts'}
 			{@const m = latestByKind.firsts}
-			<button type="button" on:click={() => dispatch('log', { kind: 'firsts' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Award class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last First</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'firsts' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-accent-soft text-link flex items-center justify-center shrink-0" aria-hidden="true"><Award class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last first</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || 'no first recorded'}</p>
 			</button>
 		{:else if t === 'routines'}
 			{@const m = latestByKind.routines}
-			<button type="button" on:click={() => dispatch('log', { kind: 'routines' })} class="text-left bg-surface rounded-lg shadow-card p-4 border-l-4 border-line hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
-				<div class="flex items-center gap-2 mb-1">
-					<Repeat2 class="w-5 h-5 text-ink-soft" aria-hidden="true" />
-					<p class="text-xs text-ink-soft uppercase font-semibold tracking-wider">Last Routine</p>
+			<button type="button" on:click={() => dispatch('log', { kind: 'routines' })} class="text-left bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 hover:shadow-soft hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition">
+				<div class="flex items-center gap-2 mb-2.5">
+					<span class="w-8 h-8 rounded-xl bg-surface2 text-ink-soft flex items-center justify-center shrink-0" aria-hidden="true"><Repeat2 class="w-4 h-4" /></span>
+					<p class="text-xs text-ink-soft font-semibold">Last routine</p>
 				</div>
-				<p class="text-2xl font-display font-semibold text-ink">{m ? ago(m.achieved_date) : '—'}</p>
+				<p class="text-2xl font-display font-bold tracking-tight tabular-nums text-ink">{m ? ago(m.achieved_date) : '—'}</p>
 				<p class="text-xs text-ink-soft mt-1">{m ? clock(m.achieved_date) : ''}</p>
 				<p class="text-sm text-ink-soft mt-0.5">{m?.title || m?.category || 'no routine recorded'}</p>
 			</button>

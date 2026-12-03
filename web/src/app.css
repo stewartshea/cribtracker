@@ -2,34 +2,75 @@
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
-@import '@fontsource/lora/400.css';
-@import '@fontsource/lora/500.css';
-@import '@fontsource/lora/600.css';
-@import '@fontsource/lora/700.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-	--c-page: 247 245 240;
-	--c-surface: 255 255 255;
-	--c-surface2: 243 245 240;
-	--c-ink: 43 38 34;
-	--c-ink-soft: 63 77 62;
-	--c-primary: 30 42 29;
-	--c-primary-hover: 24 33 23;
-	--c-on-primary: 247 245 240;
-	--c-accent: 207 173 94;
-	--c-accent-soft: 243 233 207;
-	--c-line: 154 171 151;
-	--c-line-soft: 215 223 210;
-	--c-ok-bg: 233 250 233;
-	--c-ok-text: 38 92 48;
-	--c-ok-line: 186 230 186;
-	--c-danger-bg: 253 242 242;
-	--c-danger-text: 163 39 39;
-	--c-danger-line: 252 214 210;
+	--c-page: 244 239 230;
+	--c-surface: 255 253 249;
+	--c-surface2: 236 229 216;
+	--c-ink: 36 27 24;
+	--c-ink-soft: 110 91 82;
+	--c-primary: 31 94 86;
+	--c-primary-hover: 23 74 68;
+	--c-on-primary: 255 251 245;
+	--c-accent: 229 173 59;
+	--c-accent-soft: 250 240 215;
+	--c-line: 204 191 174;
+	--c-line-soft: 228 218 203;
+	--c-ok-bg: 226 244 240;
+	--c-ok-text: 23 94 82;
+	--c-ok-line: 169 220 210;
+	--c-danger-bg: 253 238 233;
+	--c-danger-text: 184 61 38;
+	--c-danger-line: 245 194 181;
+}
+
+[data-theme='crib-light'] {
+	--c-page: 244 239 230;
+	--c-surface: 255 253 249;
+	--c-surface2: 236 229 216;
+	--c-ink: 36 27 24;
+	--c-ink-soft: 110 91 82;
+	--c-primary: 31 94 86;
+	--c-primary-hover: 23 74 68;
+	--c-on-primary: 255 251 245;
+	--c-accent: 229 173 59;
+	--c-accent-soft: 250 240 215;
+	--c-line: 204 191 174;
+	--c-line-soft: 228 218 203;
+	--c-ok-bg: 226 244 240;
+	--c-ok-text: 23 94 82;
+	--c-ok-line: 169 220 210;
+	--c-danger-bg: 253 238 233;
+	--c-danger-text: 184 61 38;
+	--c-danger-line: 245 194 181;
+}
+
+[data-theme='crib-dark'] {
+	--c-page: 27 23 22;
+	--c-surface: 37 32 30;
+	--c-surface2: 48 41 38;
+	--c-ink: 250 245 237;
+	--c-ink-soft: 194 179 169;
+	--c-primary: 23 69 63;
+	--c-primary-hover: 30 88 80;
+	--c-on-primary: 255 249 240;
+	--c-accent: 232 184 75;
+	--c-accent-soft: 74 59 29;
+	--c-line: 110 94 85;
+	--c-line-soft: 62 52 48;
+	--c-ok-bg: 23 56 50;
+	--c-ok-text: 122 216 201;
+	--c-ok-line: 45 108 98;
+	--c-danger-bg: 66 31 25;
+	--c-danger-text: 244 148 128;
+	--c-danger-line: 122 56 44;
 }
 
 [data-theme='forest-light'] {
@@ -343,8 +384,9 @@ h1,
 h2,
 h3,
 h4 {
-	font-family: 'Lora', 'Georgia', serif;
-	letter-spacing: -0.01em;
+	font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+	font-weight: 700;
+	letter-spacing: -0.02em;
 }
 
 a {

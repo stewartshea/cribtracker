@@ -35,6 +35,8 @@ export const THEME_KEYS = [
 ] as const;
 
 export const PRESETS = [
+	{ id: 'crib-light', name: 'Crib', dark: false, family: 'Crib' },
+	{ id: 'crib-dark', name: 'Crib · Dark', dark: true, family: 'Crib' },
 	{ id: 'forest-light', name: 'Forest', dark: false, family: 'Forest' },
 	{ id: 'forest-dark', name: 'Forest · Dark', dark: true, family: 'Forest' },
 	{ id: 'sage-light', name: 'Sage', dark: false, family: 'Sage' },
@@ -51,7 +53,7 @@ export const PRESETS = [
 	{ id: 'blush-dark', name: 'Blush · Dark', dark: true, family: 'Blush' },
 ];
 
-export const DEFAULT_THEME = 'forest-light';
+export const DEFAULT_THEME = 'crib-light';
 // Persisted in users' browsers, not the database. The one-time
 // `migrateLegacyStorage()` pass in +layout.svelte carries the legacy `nido.*`
 // keys over, so these may be renamed as part of a rebrand without resetting

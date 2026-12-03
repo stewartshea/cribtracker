@@ -178,12 +178,12 @@
 				</div>
 				<ul class="grid gap-2">
 					{#each dueItems.slice(0, 6) as item (item.scheduleId)}
-						<li class="flex items-start justify-between gap-3 border border-line-soft rounded-md p-3" data-testid={`due-${item.scheduleId}`}>
+						<li class="flex items-center justify-between gap-3 bg-surface2/60 border border-line-soft/80 rounded-xl p-3.5" data-testid={`due-${item.scheduleId}`}>
 							<div class="min-w-0">
 								<p class="text-sm font-semibold text-ink">{item.task}</p>
-								<p class="text-xs text-ink-soft">{item.assetName} · {item.detail}</p>
+								<p class="text-xs text-ink-soft mt-0.5 tabular-nums">{item.assetName} · {item.detail}</p>
 							</div>
-							<a href={`/assets/${item.assetId}`} class="text-xs font-semibold shrink-0 {item.state === 'overdue' ? 'text-danger-text' : 'text-accent'}">
+							<a href={`/assets/${item.assetId}`} class="text-xs font-semibold shrink-0 px-2.5 py-1 rounded-full {item.state === 'overdue' ? 'bg-danger text-danger-text' : 'bg-accent-soft text-link'}">
 								{item.state === 'overdue' ? 'Overdue' : 'Due'} &rarr;
 							</a>
 						</li>
@@ -195,14 +195,14 @@
 			</div>
 		{/if}
 
-		<div class="bg-surface rounded-lg shadow-card p-4 md:p-6 mb-6" data-testid="homes-card">
+		<div class="bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 md:p-6 mb-6" data-testid="homes-card">
 			<div class="flex items-baseline justify-between mb-3">
-				<h3 class="text-xl font-display font-semibold">Homes</h3>
+				<h3 class="text-xl font-display font-bold">Homes</h3>
 				<div class="flex items-center gap-3">
-					<button type="button" class="text-sm font-semibold text-accent hover:underline" on:click={() => { showHomeForm = true; editingHome = null; }}>
+					<button type="button" class="text-sm font-semibold text-link hover:underline" on:click={() => { showHomeForm = true; editingHome = null; }}>
 						+ Add home
 					</button>
-					<a href="/assets" class="text-sm font-semibold text-accent hover:underline">Manage assets &rarr;</a>
+					<a href="/assets" class="text-sm font-semibold text-link hover:underline">Manage assets &rarr;</a>
 				</div>
 			</div>
 
@@ -215,21 +215,21 @@
 			{#if homeError}<p class="text-sm text-danger-text mb-3">{homeError}</p>{/if}
 
 			{#if residences.length === 0}
-				<div class="border border-dashed border-line rounded-md p-4 md:p-6 text-center text-ink-soft">
+				<div class="border border-dashed border-line rounded-xl p-4 md:p-6 text-center text-ink-soft">
 					<p class="text-lg font-display flex items-center justify-center gap-2"><Home class="w-5 h-5" /> Your first home will appear here</p>
 					<p class="text-sm mt-2">Add a residence to start scoping assets to it.</p>
 				</div>
 			{:else}
 				<ul class="grid gap-3">
 					{#each residences as home (home.id)}
-						<li class="border border-line-soft rounded-md p-3 flex gap-3" data-testid={`home-card-${home.id}`}>
+						<li class="bg-surface2/50 border border-line-soft/80 rounded-xl p-3.5 flex gap-3" data-testid={`home-card-${home.id}`}>
 							<HomePicture familyId={fid} homeId={home.id} picture={home.picture} alt={home.name} />
 							<div class="min-w-0 flex-1">
 								<div class="flex items-baseline justify-between gap-2">
 									<p class="font-semibold text-ink">
-										{home.name}{#if home.isPrimary}<span class="ml-2 text-xs font-normal text-ink-soft">primary</span>{/if}
+										{home.name}{#if home.isPrimary}<span class="ml-2 px-2 py-0.5 rounded-full bg-accent-soft text-link text-[11px] font-semibold">primary</span>{/if}
 									</p>
-									<a href="/assets?homeId={home.id}" class="text-xs text-accent hover:underline">
+									<a href="/assets?homeId={home.id}" class="text-xs font-semibold text-link hover:underline shrink-0 whitespace-nowrap">
 										{assetsAt(home.id).length} asset{assetsAt(home.id).length === 1 ? '' : 's'} &rarr;
 									</a>
 								</div>
@@ -250,10 +250,10 @@
 						</li>
 					{/each}
 					{#if assetsAt(null).length > 0}
-						<li class="border border-dashed border-line-soft rounded-md p-3">
+						<li class="border border-dashed border-line-soft rounded-xl p-3.5">
 							<div class="flex items-baseline justify-between gap-2">
 								<p class="font-semibold text-ink">Family-wide</p>
-								<a href="/assets" class="text-xs text-accent hover:underline">
+								<a href="/assets" class="text-xs font-semibold text-link hover:underline">
 									{assetsAt(null).length} asset{assetsAt(null).length === 1 ? '' : 's'} &rarr;
 								</a>
 							</div>
@@ -266,10 +266,10 @@
 
 		<!-- When there are no due items, render the empty/calm state below the homes card -->
 		{#if dueItems.length === 0}
-			<div class="bg-surface rounded-lg shadow-card p-4 md:p-6 mb-6" data-testid="due-card">
+			<div class="bg-surface rounded-2xl shadow-card border border-line-soft/70 p-4 md:p-6 mb-6" data-testid="due-card">
 				<div class="flex items-baseline justify-between mb-3">
-					<h3 class="text-xl font-display font-semibold">What's due</h3>
-					<a href="/assets" class="text-sm font-semibold text-accent hover:underline">All assets &rarr;</a>
+					<h3 class="text-xl font-display font-bold">What's due</h3>
+					<a href="/assets" class="text-sm font-semibold text-link hover:underline">All assets &rarr;</a>
 				</div>
 				<p class="text-sm text-ink-soft">Nothing overdue or coming up. Give an asset a schedule and CribTracker will remind you.</p>
 			</div>

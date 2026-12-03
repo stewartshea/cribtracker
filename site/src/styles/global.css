@@ -1,53 +1,47 @@
-/* Self-hosted brand font. One family — Inter — for headings and body alike, so
-   every page reads as a single voice. Self-hosted rather than fetched from a
-   CDN: CribTracker is a privacy-first tool and its docs should not phone a third
-   party. */
+/* Self-hosted brand fonts: Plus Jakarta Sans for warm, grown-up display
+   headings and Inter for crisp body text. Self-hosted rather than fetched
+   from a CDN: CribTracker is a privacy-first tool and its docs should not
+   phone a third party. */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
 
 /*
- * CribTracker brand tokens, lifted verbatim from the client's `blush` palette
- * (`web/src/app.css`) so the docs never drift from the app.
+ * CribTracker brand tokens, derived from the client's default `crib` palette
+ * (`web/src/app.css`) and the mascot logo so the docs never drift from the app.
  *
- *   ink      #322426   accent    #BE7882
- *   page     #FAF8F6   primary   #4E2E36
- *   surface  #FFFFFD   link      #4E2E36
- *
- * Starlight wants a full neutral ramp, so the ramp below is the two brand
- * neutrals interpolated and warmed — the greys lean rose/mauve rather than
- * the default blue-grey, which is what makes a Starlight site look generic.
- *
- * Contrast is deliberate, not incidental:
- *   - `#BE7882` (rose) on the warm-white page is ~2.5:1 and is therefore used
- *     ONLY in dark mode, where it measures ~6.5:1. Light mode gets `#4E2E36`
- *     (deep plum) for links (~10:1) because a rose link on cream is unreadable.
- *   - The rose stays visible in light mode as an underline/rule accent, which
- *     is what the client uses it for.
+ *   ink      #241B18   primary   #1F5E56 (Crib Teal)
+ *   page     #F4EFE6   gold      #E5AD3B (Warm Sun Gold)
+ *   surface  #FFFDF9   coral     #E76F51 (Roof Coral)
  */
 
 :root {
-	--ct-ink: #322426;
-	--ct-ink-soft: #684852;
-	--ct-page: #faf8f6;
-	--ct-surface: #fffffd;
-	--ct-primary: #4e2e36;
-	--ct-primary-hover: #3e242b;
-	--ct-accent: #be7882;
-	--ct-accent-soft: #fae8ec;
-	--ct-line: #a87886;
-	--ct-line-soft: #decace;
-	--ct-link: #4e2e36;
-	--ct-link-hover: #3e242b;
-	--ct-alert: #a83a4e; /* deep rose-red: irreversible-action callouts */
+	--ct-ink: #241b18;
+	--ct-ink-soft: #6e5b52;
+	--ct-page: #f4efe6;
+	--ct-surface: #fffdf9;
+	--ct-primary: #1f5e56;
+	--ct-primary-hover: #174a44;
+	--ct-accent: #1f5e56;
+	--ct-gold: #e5ad3b;
+	--ct-accent-soft: #faf0d7;
+	--ct-line: #ccbfae;
+	--ct-line-soft: #e4dacb;
+	--ct-link: #1f5e56;
+	--ct-link-hover: #174a44;
+	--ct-alert: #c84a32; /* roof coral-red: irreversible-action callouts */
 
 	--ct-card: var(--ct-surface);
-	--ct-card-shadow: 0 1px 2px rgb(50 36 38 / 0.05), 0 4px 16px rgb(50 36 38 / 0.06);
-	--ct-card-radius: 0.75rem;
+	--ct-card-shadow: 0 4px 14px rgb(36 27 24 / 0.055), 0 1px 2px rgb(36 27 24 / 0.035);
+	--ct-card-radius: 1rem;
 
-	/* Starlight font slot. One family: Inter, for headings and body alike. */
+	/* Starlight font slots: Inter for body, Plus Jakarta Sans for display headings. */
 	--sl-font: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--ct-font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 	--sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
 	--sl-content-width: 52rem;
@@ -60,38 +54,34 @@
 [data-theme='dark'] {
 	color-scheme: dark;
 
-	/* Starlight names these from the dark theme's perspective: `black` is the
-	   page background (--sl-color-bg aliases it), `white` is the anti-page used
-	   for inverted surfaces and text on dark fills. Swapping them renders a
-	   light page with dark-theme text — exactly the bug this comment exists to
-	   prevent regressing. */
-	--sl-color-black: #261c20; /* page */
-	--sl-color-white: #ece4e6; /* anti-page: text on dark fills, light surfaces */
-	--sl-color-gray-1: #e6d8dc; /* body text */
-	--sl-color-gray-2: #c4b0b6;
-	--sl-color-gray-3: #9a7a82;
-	--sl-color-gray-4: #6e5258;
-	--sl-color-gray-5: #463038;
-	--sl-color-gray-6: #342728; /* nav + sidebar */
+	--sl-color-black: #1b1716; /* page: deep warm espresso */
+	--sl-color-white: #faf5ed; /* anti-page: warm cream */
+	--sl-color-gray-1: #faf5ed; /* body & headings */
+	--sl-color-gray-2: #d6c8be;
+	--sl-color-gray-3: #a8968b;
+	--sl-color-gray-4: #6e5e55;
+	--sl-color-gray-5: #3e3430;
+	--sl-color-gray-6: #25201e; /* nav + sidebar */
 
-	--sl-color-accent-high: #be7882; /* rose: ~6.5:1 on the dark page */
-	--sl-color-accent: #be7882;
-	--sl-color-accent-low: #4e2e36; /* deep plum: text on rose fills */
+	--sl-color-accent-high: #e8b84b; /* warm sun gold */
+	--sl-color-accent: #52b8aa; /* bright crib teal */
+	--sl-color-accent-low: #17453f; /* midnight teal fill */
 
-	--ct-card: #2e2226;
-	--ct-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
-	--ct-ink: #ece4e6;
-	--ct-ink-soft: #ba929e;
-	--ct-page: #261c20;
-	--ct-surface: #2e2226;
-	--ct-primary: #1c1014;
-	--ct-primary-hover: #140c0f;
-	--ct-accent-soft: #5c3a42;
-	--ct-line: #78505c;
-	--ct-line-soft: #463038;
-	--ct-link: #be7882;
-	--ct-link-hover: #d4a0a8;
-	--ct-alert: #e08b9a; /* lifted for the dark page: ~5:1 on #261c20 */
+	--ct-card: #25201e;
+	--ct-card-shadow: 0 4px 16px rgb(0 0 0 / 0.32), 0 1px 2px rgb(0 0 0 / 0.25);
+	--ct-ink: #faf5ed;
+	--ct-ink-soft: #c2b3a9;
+	--ct-page: #1b1716;
+	--ct-surface: #25201e;
+	--ct-primary: #17453f;
+	--ct-primary-hover: #1e5850;
+	--ct-accent: #e8b84b;
+	--ct-accent-soft: #3a3019;
+	--ct-line: #6e5e55;
+	--ct-line-soft: #3e3430;
+	--ct-link: #52b8aa;
+	--ct-link-hover: #e8b84b;
+	--ct-alert: #f08a73;
 }
 
 /* --------------------------------------------------------------- light --- */
@@ -99,29 +89,28 @@
 [data-theme='light'] {
 	color-scheme: light;
 
-	--sl-color-black: #faf8f6; /* page = brand warm white */
-	--sl-color-white: #322426; /* anti-page = brand ink: code, filled buttons */
-	--sl-color-gray-1: #322426; /* headings = brand ink */
-	--sl-color-gray-2: #5a4448; /* body text */
-	--sl-color-gray-3: #8a6a72;
-	--sl-color-gray-4: #ba929e;
-	--sl-color-gray-5: #decace;
-	--sl-color-gray-6: #f7f2f0; /* nav + sidebar */
+	--sl-color-black: #f4efe6; /* page = warm sand */
+	--sl-color-white: #241b18; /* anti-page = espresso ink */
+	--sl-color-gray-1: #241b18; /* headings */
+	--sl-color-gray-2: #4f4039; /* body text */
+	--sl-color-gray-3: #7d695f;
+	--sl-color-gray-4: #b5a395;
+	--sl-color-gray-5: #e4dacb;
+	--sl-color-gray-6: #ece5d8; /* nav + sidebar */
 
-	--sl-color-accent-high: #4e2e36; /* deep plum: ~10:1 on warm white */
-	--sl-color-accent: #4e2e36;
-	--sl-color-accent-low: #fae8ec; /* accent-soft: fills behind dark text */
+	--sl-color-accent-high: #1f5e56; /* crib teal: ~7.5:1 on warm sand */
+	--sl-color-accent: #1f5e56;
+	--sl-color-accent-low: #faf0d7; /* warm sunbeam soft fill */
 
-	--ct-card: #fffffd;
-	--ct-link: #4e2e36;
-	--ct-link-hover: #3e242b;
+	--ct-card: #fffdf9;
+	--ct-accent: #1f5e56;
+	--ct-link: #1f5e56;
+	--ct-link-hover: #174a44;
 }
 
 /* --------------------------------------------------------- brand type --- */
 
-/* Headings carry weight and tracking, not a second family. `.card .title` is in
-   the list because Starlight renders a Card's title as a `<p>`, which an
-   element-only rule would miss. */
+/* Plus Jakarta Sans display voice for headings and brand chrome, matching the app. */
 h1,
 h2,
 h3,
@@ -131,17 +120,21 @@ h6,
 .sl-markdown-content h1,
 .sl-markdown-content h2,
 .sl-markdown-content h3,
-.card .title {
-	font-weight: 600;
+.card .title,
+.hero .tagline {
+	font-family: var(--ct-font-display);
+	font-weight: 700;
 	letter-spacing: -0.02em;
 }
 
 .site-title,
 .sidebar-title {
-	font-weight: 600;
+	font-family: var(--ct-font-display);
+	font-weight: 700;
+	letter-spacing: -0.02em;
 }
 
-/* Rose hairline under the H1, mirroring the client's card language. */
+/* Sun-gold hairline under the H1, echoing the logo accent. */
 .sl-markdown-content > h1:first-child {
 	position: relative;
 	padding-bottom: 0.5rem;
@@ -153,9 +146,9 @@ h6,
 	inset-inline-start: 0;
 	bottom: 0;
 	width: 3.5rem;
-	height: 2px;
-	background: var(--ct-accent);
-	border-radius: 2px;
+	height: 3px;
+	background: var(--ct-gold);
+	border-radius: 999px;
 }
 
 /* ------------------------------------------------------------- pieces --- */
@@ -192,12 +185,12 @@ h6,
 	padding: 1.1rem 1.35rem;
 }
 
-/* Rose top rule marks the sections that answer a direct question. */
+/* Gold top rule marks the sections that answer a direct question. */
 .ct-card--edge {
-	border-top: 2px solid var(--ct-accent);
+	border-top: 3px solid var(--ct-gold);
 }
 
-/* Rose-red left rule marks the actions that cannot be undone. */
+/* Coral-red left rule marks the actions that cannot be undone. */
 .ct-card--alert {
 	border-inline-start: 3px solid var(--ct-alert);
 }
@@ -217,7 +210,7 @@ h6,
 	flex-direction: column;
 	background: var(--ct-card);
 	border: 1px solid var(--sl-color-gray-5);
-	border-top: 2px solid var(--ct-accent);
+	border-top: 3px solid var(--ct-gold);
 	border-radius: var(--ct-card-radius);
 	box-shadow: var(--ct-card-shadow);
 	padding: 1.1rem 1.35rem;
@@ -266,6 +259,18 @@ h6,
 .hero {
 	padding-block: 0.75rem 0.25rem;
 	text-align: center;
+}
+
+.ct-hero-mascot {
+	display: flex;
+	justify-content: center;
+	margin: 0.25rem auto 0.75rem;
+}
+
+.ct-hero-mascot img {
+	width: min(210px, 56vw);
+	height: auto;
+	display: block;
 }
 
 .hero .tagline {

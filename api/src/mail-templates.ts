@@ -3,8 +3,8 @@
 // functions of their input (no clock, no env, no network) so they can be
 // asserted in tests without a mail server.
 //
-// Colours mirror web/src/app.css and web/static/favicon.svg: a deep forest
-// green shell, cream paper, and the nest gold as the single accent.
+// Colours mirror web/src/app.css and the CribTracker logo: deep crib teal
+// header, warm cream paper, espresso ink, and sun-gold CTA accent.
 
 export interface RenderedEmail {
 	subject: string;
@@ -15,10 +15,12 @@ export interface RenderedEmail {
 import { isValidTimezone } from './timezone';
 
 const BRAND = {
-	ink: '#1E2A1D',
-	cream: '#F7F5F0',
-	gold: '#CFAD5E',
-	muted: '#5C665A',
+	ink: '#241B18',
+	teal: '#1F5E56',
+	cream: '#FBF7F0',
+	gold: '#F4C152',
+	coral: '#E76F51',
+	muted: '#66544C',
 } as const;
 
 // Every interpolated value passes through here. Subject and family names are
@@ -83,13 +85,16 @@ function layout(opts: {
 	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.cream};padding:32px 12px;">
 		<tr><td align="center">
 			<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-				style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;
-				border:1px solid rgba(30,42,29,0.08);">
-				<tr><td style="height:6px;line-height:6px;font-size:0;background:${BRAND.gold};">&nbsp;</td></tr>
-				<tr><td style="padding:32px 32px 0 32px;">
-					<p style="margin:0 0 20px 0;font:600 13px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
-					letter-spacing:0.14em;text-transform:uppercase;color:${BRAND.gold};">CribTracker</p>
-					<h1 style="margin:0 0 12px 0;font:600 24px/1.3 Georgia,'Times New Roman',serif;color:${BRAND.ink};">${esc(opts.heading)}</h1>
+				style="max-width:520px;background:#FFFDF9;border-radius:16px;overflow:hidden;
+				border:1px solid rgba(36,27,24,0.12);">
+				<tr><td style="padding:18px 32px;background:${BRAND.teal};border-bottom:3px solid ${BRAND.gold};">
+					<p style="margin:0 0 4px 0;font:700 18px/1.1 'Avenir Next',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+					letter-spacing:0.02em;color:#FFF9F0;">CribTracker</p>
+					<p style="margin:0;font:700 11px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+					letter-spacing:0.14em;text-transform:uppercase;color:${BRAND.gold};">Family &amp; Home Care</p>
+				</td></tr>
+				<tr><td style="padding:28px 32px 0 32px;">
+					<h1 style="margin:0 0 12px 0;font:700 24px/1.25 'Avenir Next',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:${BRAND.ink};">${esc(opts.heading)}</h1>
 					<p style="margin:0;font:400 15px/1.65 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:${BRAND.ink};">${esc(opts.intro)}</p>
 					${list}
 				</td></tr>
