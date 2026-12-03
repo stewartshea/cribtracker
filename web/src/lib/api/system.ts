@@ -46,7 +46,7 @@ export const accountAPI = {
 
 export const settingsAPI = {
   get: () => api.get('/settings'),
-  update: (data: { signupEnabled?: boolean; emailVerification?: boolean; smtpHost?: string | null; smtpPort?: number | null; smtpUser?: string | null; smtpPass?: string | null; smtpFrom?: string | null }) =>
+  update: (data: { signupEnabled?: boolean; emailVerification?: boolean; inactivityRetirementEnabled?: boolean; inactivityRetirementDays?: number; smtpHost?: string | null; smtpPort?: number | null; smtpUser?: string | null; smtpPass?: string | null; smtpFrom?: string | null }) =>
     api.put('/settings', data),
   test: () => api.post('/settings/test'),
   overview: () => api.get<{ overview: SystemOverview }>('/settings/overview'),

@@ -3,7 +3,7 @@
 	import { notify, fail } from '$lib/stores/feedback';
 	import { settingsAPI } from '$lib/api/system';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
-	import type { ComponentStatus, SystemOverview, RegistryView } from '$lib/api/types';
+	import type { ComponentStatus, SystemOverview, RegistryView, RegistryUserRow } from '$lib/api/types';
 
 	/**
 	 * The Admin tab: instance settings (sign-up, email verification, SMTP) and
@@ -25,6 +25,9 @@
 	let signupEnabled = true;
 	let signupEnvLocked = false;
 	let emailVerificationSetting = false;
+	let inactivityRetirementEnabled = false;
+	let inactivityRetirementEnvLocked = false;
+	let inactivityRetirementDays = 60;
 
 	// Instance health / roll-up stats for the Admin tab.
 	let systemOverview: SystemOverview | null = null;
@@ -103,12 +106,36 @@
 	$: registryActiveFamilies = registryView ? registryView.families.filter((f) => f.accountCount > 0).length : 0;
 	$: registryRetainedFamilies = registryView ? registryView.families.length - registryActiveFamilies : 0;
 
-	function fmtDate(iso: string): string {
+	function fmtDate(iso: string | null | undefined): string {
 		if (!iso) return '—';
 		const d = new Date(iso);
 		if (Number.isNaN(d.getTime())) return iso;
 		const pad = (n: number) => String(n).padStart(2, '0');
 		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	}
+
+	// Whole days since the account's most recent sign of life: its last sign-in,
+	// its last recorded entry, or (failing both) the day it was created. Used to
+	// flag stale accounts at a glance in the registry table.
+	function accountIdleDays(usr: RegistryUserRow): number {
+		const times = [usr.lastLoginAt, usr.lastRecordAt, usr.createdAt]
+			.map((v) => (v ? new Date(v).getTime() : NaN))
+			.filter((t) => Number.isFinite(t));
+		if (times.length === 0) return 0;
+		return Math.max(0, Math.floor((Date.now() - Math.max(...times)) / 86_400_000));
+	}
+
+	// The staleness pill for one account. Platform admins are never retired, so
+	// they show as protected even once idle. Otherwise the pill escalates from
+	// active, to a warning window, to the notices the retirement job has sent.
+	function accountStatus(usr: RegistryUserRow, retireDays: number): { label: string; cls: string } {
+		if (usr.isPlatformAdmin) return { label: 'admin · protected', cls: 'bg-surface2 text-ink-soft' };
+		if (usr.inactivityWarn7dSentAt) return { label: '7d notice sent', cls: 'bg-danger text-danger-text' };
+		if (usr.inactivityWarn14dSentAt) return { label: '14d notice sent', cls: 'bg-accent-soft text-link' };
+		const days = accountIdleDays(usr);
+		if (days >= Math.max(0, retireDays - 14)) return { label: `${days}d idle`, cls: 'bg-danger text-danger-text' };
+		if (days >= 30) return { label: `${days}d idle`, cls: 'bg-accent-soft text-link' };
+		return { label: 'active', cls: 'bg-surface2 text-ok-text' };
 	}
 
 	async function loadRegistry() {
@@ -136,6 +163,9 @@
 			signupEnabled = appSettings.signupEnabled;
 			signupEnvLocked = appSettings.signupEnvLocked === true;
 			emailVerificationSetting = appSettings.emailVerification;
+			inactivityRetirementEnabled = appSettings.inactivityRetirementEnabled === true;
+			inactivityRetirementEnvLocked = appSettings.inactivityRetirementEnvLocked === true;
+			inactivityRetirementDays = appSettings.inactivityRetirementDays ?? 60;
 		} catch {
 			appSettings = null;
 		}
@@ -148,6 +178,8 @@
 			const res = await settingsAPI.update({
 				signupEnabled,
 				emailVerification: emailVerificationSetting,
+				inactivityRetirementEnabled,
+				inactivityRetirementDays,
 				smtpHost: smtpHost || null,
 				smtpPort: smtpPort || null,
 				smtpUser: smtpUser || null,
@@ -266,6 +298,7 @@
 				<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 rounded-lg border border-line-soft p-3 text-sm">
 					<div><span class="text-ink-soft text-xs block">Sign-up</span><span class="text-ink">{registryView.settings.signupEnabled ? 'Open' : 'Closed'}{registryView.settings.signupEnvLocked ? ' (env-locked)' : ''}</span></div>
 					<div><span class="text-ink-soft text-xs block">Email verification</span><span class="text-ink">{registryView.settings.emailVerification ? 'Required' : 'Off'}</span></div>
+					<div><span class="text-ink-soft text-xs block">Inactive retirement</span><span class="text-ink">{registryView.settings.inactivityRetirementEnabled ? `After ${registryView.settings.inactivityRetirementDays}d` : 'Off'}{registryView.settings.inactivityRetirementEnvLocked ? ' (env-locked)' : ''}</span></div>
 					<div><span class="text-ink-soft text-xs block">SMTP</span><span class="text-ink">{registryView.settings.smtpConfigured ? `${registryView.settings.smtpHost}:${registryView.settings.smtpPort}` : 'Not configured'}</span></div>
 					<div><span class="text-ink-soft text-xs block">From</span><span class="text-ink break-words">{registryView.settings.smtpFrom || 'default'}</span></div>
 					<div><span class="text-ink-soft text-xs block">SMTP credentials</span><span class="text-ink">user {registryView.settings.smtpUserSet ? 'set' : 'unset'} · password {registryView.settings.smtpPassSet ? 'set' : 'unset'}</span></div>
@@ -296,6 +329,7 @@
 									<th class="px-3 py-2 font-semibold">Name</th>
 									<th class="px-3 py-2 font-semibold">Code</th>
 									<th class="px-3 py-2 font-semibold">Accounts</th>
+									<th class="px-3 py-2 font-semibold">Last record</th>
 									<th class="px-3 py-2 font-semibold">Created</th>
 								</tr>
 							</thead>
@@ -312,7 +346,8 @@
 											<span class="inline-flex items-center rounded-full bg-surface2 px-2 py-0.5 text-[11px] text-ink-soft">none · retained</span>
 										{/if}
 									</td>
-									<td class="px-3 py-2 text-ink-soft whitespace-nowrap">{fmtDate(fam.createdAt)}</td>
+									<td class="px-3 py-2 text-ink-soft whitespace-nowrap tabular-nums">{fmtDate(fam.lastRecordAt)}</td>
+									<td class="px-3 py-2 text-ink-soft whitespace-nowrap tabular-nums">{fmtDate(fam.createdAt)}</td>
 								</tr>
 								{/each}
 							</tbody>
@@ -327,13 +362,16 @@
 					<p class="text-ink-soft text-sm">No accounts yet.</p>
 				{:else}
 					<div class="overflow-x-auto rounded-lg border border-line-soft">
-						<table class="w-full text-sm min-w-[560px]">
+						<table class="w-full text-sm min-w-[760px]">
 							<thead>
 								<tr class="text-left text-xs text-ink-soft bg-surface2">
 									<th class="px-3 py-2 font-semibold">Email</th>
 									<th class="px-3 py-2 font-semibold">Role</th>
 									<th class="px-3 py-2 font-semibold">Admin</th>
 									<th class="px-3 py-2 font-semibold">Family</th>
+									<th class="px-3 py-2 font-semibold">Last login</th>
+									<th class="px-3 py-2 font-semibold">Last record</th>
+									<th class="px-3 py-2 font-semibold">Status</th>
 									<th class="px-3 py-2 font-semibold">Created</th>
 								</tr>
 							</thead>
@@ -344,7 +382,12 @@
 									<td class="px-3 py-2 text-ink-soft whitespace-nowrap">{usr.role}</td>
 									<td class="px-3 py-2 whitespace-nowrap">{#if usr.isPlatformAdmin}<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-ok-text" aria-hidden="true"></span><span class="text-ink">platform admin</span></span>{:else}<span class="text-ink-soft">—</span>{/if}</td>
 									<td class="px-3 py-2 font-mono text-xs text-ink-soft whitespace-nowrap">{usr.familyId}</td>
-									<td class="px-3 py-2 text-ink-soft whitespace-nowrap">{fmtDate(usr.createdAt)}</td>
+									<td class="px-3 py-2 text-ink-soft whitespace-nowrap tabular-nums">{fmtDate(usr.lastLoginAt)}</td>
+									<td class="px-3 py-2 text-ink-soft whitespace-nowrap tabular-nums">{fmtDate(usr.lastRecordAt)}</td>
+									<td class="px-3 py-2 whitespace-nowrap">
+										<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium {accountStatus(usr, registryView.settings.inactivityRetirementDays).cls}">{accountStatus(usr, registryView.settings.inactivityRetirementDays).label}</span>
+									</td>
+									<td class="px-3 py-2 text-ink-soft whitespace-nowrap tabular-nums">{fmtDate(usr.createdAt)}</td>
 								</tr>
 								{/each}
 							</tbody>
@@ -415,6 +458,30 @@
 		</div>
 
 		<div class="border-t border-line-soft pt-4">
+			<h4 class="font-display font-semibold text-sm mb-2">Inactive account retirement</h4>
+			<ToggleSwitch
+				checked={inactivityRetirementEnabled}
+				disabled={inactivityRetirementEnvLocked}
+				label="Retire inactive accounts"
+				description="Automatically email inactive accounts 14 days and 7 days before retiring them and removing their family data. Platform admins are never retired."
+				onToggle={() => { inactivityRetirementEnabled = !inactivityRetirementEnabled; saveAppSettings(); }}
+			/>
+			{#if inactivityRetirementEnvLocked}
+				<p class="text-xs text-ink-soft mt-2">Controlled by the <span class="font-mono">INACTIVITY_RETIREMENT_ENABLED</span> environment variable — this toggle is locked.</p>
+			{/if}
+			<div class="mt-3 max-w-xs">
+				<label for="inactivity-days" class="block text-sm font-medium text-ink-soft mb-1">Inactivity window (days)</label>
+				<input id="inactivity-days" type="number" min="15" max="3650" bind:value={inactivityRetirementDays} class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink tabular-nums" />
+				<p class="text-xs text-ink-soft mt-1">Warnings email at {Math.max(1, inactivityRetirementDays - 14)}d and {Math.max(1, inactivityRetirementDays - 7)}d of inactivity; retirement runs at {inactivityRetirementDays}d.</p>
+			</div>
+			{#if inactivityRetirementEnabled && appSettings && !appSettings.smtpConfigured}
+				<div class="mt-2 bg-danger border border-danger text-danger-text px-3 py-2 rounded-md text-sm">
+					Inactive account retirement is on, but SMTP is not configured — warning and retirement emails cannot be sent. Configure SMTP below before enabling it.
+				</div>
+			{/if}
+		</div>
+
+		<div class="border-t border-line-soft pt-4">
 			<h4 class="font-display font-semibold text-sm mb-2">SMTP</h4>
 			<div class="grid grid-cols-2 gap-3">
 				<div>
@@ -441,7 +508,7 @@
 		</div>
 
 		<div class="flex flex-wrap gap-2">
-			<button type="button" disabled={savingSettings} on:click={saveAppSettings} class="bg-primary text-on-primary px-4 py-2 rounded-md hover:bg-primary disabled:opacity-50">
+			<button type="button" disabled={savingSettings} on:click={saveAppSettings} class="bg-primary text-on-primary px-4 py-2 rounded-md hover:bg-primary-hover disabled:opacity-50">
 				{savingSettings ? 'Saving...' : 'Save settings'}
 			</button>
 			<button type="button" disabled={testingSmtp} on:click={testSmtp} class="bg-surface2 text-ink-soft px-4 py-2 rounded-md hover:text-ink disabled:opacity-50">

@@ -10,6 +10,8 @@ export interface AppSettings {
 	smtp_user: string | null;
 	smtp_pass: string | null;
 	smtp_from: string | null;
+	inactivity_retirement_enabled: number;
+	inactivity_retirement_days: number;
 }
 
 export async function getAppSettings(): Promise<AppSettings> {
@@ -36,6 +38,32 @@ export function effectiveSignup(s: { signup_enabled: number }): { enabled: boole
 		return { enabled: String(env).toLowerCase() === 'true' || String(env) === '1', envLocked: true };
 	}
 	return { enabled: Number(s.signup_enabled ?? 1) === 1, envLocked: false };
+}
+
+/**
+ * Effective inactivity-retirement policy, shaped exactly like effectiveSignup.
+ *
+ * INACTIVITY_RETIREMENT_ENABLED is authoritative when set, so a deployed
+ * instance can lock the feature on or off regardless of what the Admin panel
+ * last wrote; otherwise the DB toggle applies. The window is a property of the
+ * policy rather than a lock, so it is read from the DB either way, with the
+ * same 15-day floor the API validates against — a stored value below it (or a
+ * missing one) is treated as the 60-day default rather than trusted.
+ */
+export function effectiveInactivityRetirement(
+	s: { inactivity_retirement_enabled?: number; inactivity_retirement_days?: number },
+): { enabled: boolean; envLocked: boolean; days: number } {
+	const rawDays = Number(s?.inactivity_retirement_days);
+	const days = rawDays >= 15 ? rawDays : 60;
+	const env = process.env.INACTIVITY_RETIREMENT_ENABLED;
+	if (env !== undefined && env !== '') {
+		return {
+			enabled: String(env).toLowerCase() === 'true' || String(env) === '1',
+			envLocked: true,
+			days,
+		};
+	}
+	return { enabled: Number(s?.inactivity_retirement_enabled ?? 0) === 1, envLocked: false, days };
 }
 
 // Nodemailer defaults to a 120s connection timeout; with 587 firewalled in-cluster

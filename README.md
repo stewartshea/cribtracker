@@ -1,9 +1,10 @@
 # CribTracker
 
-A free, open source tracker for the things you care for and keep. It starts as
-an infant tracker — feeds, diapers, sleep, growth, milestones and vaccinations,
-shared with the other caregivers in your family — and grows from there to cover
-home maintenance and care.
+Whether you're sporting a newborn or taking care of your sweet, sweet crib
+(where the magic happens), CribTracker is a free, open source tracker for the
+things you care for and keep — feeds, diapers, sleep, growth, milestones and
+vaccinations, shared with the other caregivers in your family, plus home
+maintenance and care.
 
 Run it yourself with Docker — that is the way it is designed, and it is free
 forever with no account — or use [My CribTracker](https://my.cribtracker.ca), the
@@ -12,16 +13,6 @@ Apache-2.0 codebase with the same features.
 
 [Join us on Discord](https://discord.gg/3jHqNgrxWF) to ask questions, share feedback,
 or follow development.
-
-<!-- prettier-ignore -->
-> **On the name and the marks.** *CribTracker* plays on both meanings of
-> "crib": the crib a baby sleeps in, and the home you keep. The project
-> starts with the first and grows into the second, so one name covers the
-> whole care loop. Two marks carry it: the mascot — two babies in shades,
-> playful and unmistakable at size — and the compact icon, a roof over a
-> pair of shades, for the places the mascot cannot fit. Both mean the same
-> thing — care is something you build, keep, and look after — which is the
-> point, and the reason the project grows the way it does.
 
 ## Features
 

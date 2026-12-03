@@ -87,6 +87,32 @@ describe('registry view', () => {
 		expect(registry.settings.smtpPassSet).toBe(false);
 	});
 
+	it('reports the inactivity-tracking fields for families, accounts and settings', async () => {
+		const res = await getRegistry(admin.token);
+		expect(res.status).toBe(200);
+		const registry = res.body.registry;
+
+		for (const family of registry.families as any[]) {
+			expect(family).toHaveProperty('lastRecordAt');
+			expect(family.lastRecordAt === null || typeof family.lastRecordAt === 'string').toBe(true);
+		}
+
+		const user = registry.users.find((u: any) => u.userId === admin.userId);
+		expect(user).toBeTruthy();
+		expect(user).toHaveProperty('lastLoginAt');
+		expect(user).toHaveProperty('lastRecordAt');
+		expect(user).toHaveProperty('inactivityWarn14dSentAt');
+		expect(user).toHaveProperty('inactivityWarn7dSentAt');
+		// Register stamps a last_login_at, so the account created in setup has one.
+		expect(typeof user.lastLoginAt).toBe('string');
+
+		expect(typeof registry.settings.inactivityRetirementEnabled).toBe('boolean');
+		expect(typeof registry.settings.inactivityRetirementEnvLocked).toBe('boolean');
+		expect(typeof registry.settings.inactivityRetirementDays).toBe('number');
+		// The policy window never reads below the validated floor.
+		expect(registry.settings.inactivityRetirementDays).toBeGreaterThanOrEqual(15);
+	});
+
 	it('never exposes tokens or credentials', async () => {
 		const registry = await getRegistryClient();
 		await registry.execute({

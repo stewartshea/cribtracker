@@ -1,6 +1,7 @@
 import { getRegistryClient } from './namespaces';
 import { runFamilyDigest } from './notifications';
 import { runAppointmentDigest } from './appointments';
+import { runInactivityRetirementSweep } from './inactivity-retirement';
 import { log } from './logger';
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
@@ -107,6 +108,14 @@ export interface SweepResult {
 	appointmentsSent: number;
 	failed: number;
 	errors: number;
+	/** Inactivity-retirement outcome, when that pass ran. Absent if it was skipped before starting. */
+	retirement?: {
+		skipped?: string;
+		warned14: number;
+		warned7: number;
+		retired: number;
+		emailsSent: number;
+	};
 }
 
 let sweeping = false;
@@ -157,6 +166,26 @@ export async function runDigestSweep(
 					log.error('appointment digest failed for family', { event: 'scheduler_appointment_failed', familyId, err });
 				}
 			}
+
+			// Inactivity retirement rides the same clock and lease, but is caught
+			// on its own so a failure here can never strand the notification
+			// digests that already ran. It may legitimately be skipped (disabled,
+			// or enabled with no SMTP), which is why its result is folded in
+			// verbatim rather than counted as an error.
+			try {
+				const retirement = await runInactivityRetirementSweep({ logger: log, nowMs });
+				summary.retirement = {
+					skipped: retirement.skipped,
+					warned14: retirement.warned14,
+					warned7: retirement.warned7,
+					retired: retirement.retired,
+					emailsSent: retirement.emailsSent,
+				};
+			} catch (err: any) {
+				summary.errors += 1;
+				log.error('inactivity retirement sweep failed', { event: 'scheduler_inactivity_failed', err });
+			}
+
 			log.info('notification sweep complete', {
 				event: 'scheduler_sweep', families: summary.families,
 				firing: summary.firing, sent: summary.sent, appointmentsSent: summary.appointmentsSent,

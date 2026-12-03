@@ -8,7 +8,7 @@
 // database, whose contents stay inside each tenant's encrypted file.
 
 import { getRegistryClient } from './namespaces';
-import { effectiveSignup } from './mail';
+import { effectiveSignup, effectiveInactivityRetirement } from './mail';
 
 export interface RegistryFamilyRow {
 	familyId: string;
@@ -17,6 +17,8 @@ export interface RegistryFamilyRow {
 	status: string;
 	/** Accounts whose routing points here; 0 means the family is retained but unreachable. */
 	accountCount: number;
+	/** Last time any record was logged in this family; null means never since the stamp existed. */
+	lastRecordAt: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -27,6 +29,14 @@ export interface RegistryUserRow {
 	userId: string;
 	role: string;
 	isPlatformAdmin: boolean;
+	/** Last successful sign-in; null for an account that has not signed in since the stamp existed. */
+	lastLoginAt: string | null;
+	/** The routed family's last logged record, denormalized so the admin can see each account's context. */
+	lastRecordAt: string | null;
+	/** When the 14-day inactivity notice last went out; null means none outstanding. */
+	inactivityWarn14dSentAt: string | null;
+	/** When the 7-day final notice last went out; null means none outstanding. */
+	inactivityWarn7dSentAt: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -49,6 +59,9 @@ export interface RegistrySettingsView {
 	smtpUserSet: boolean;
 	smtpPassSet: boolean;
 	smtpConfigured: boolean;
+	inactivityRetirementEnabled: boolean;
+	inactivityRetirementEnvLocked: boolean;
+	inactivityRetirementDays: number;
 	updatedAt: string;
 }
 
@@ -63,14 +76,19 @@ export async function buildRegistryView(): Promise<RegistryView> {
 	const registry = await getRegistryClient();
 	const [families, users, leases, settingsRows] = await Promise.all([
 		registry.execute({
-			sql: `SELECT f.family_id, f.name, f.family_code, f.status, f.created_at, f.updated_at,
+			sql: `SELECT f.family_id, f.name, f.family_code, f.status, f.last_record_at, f.created_at, f.updated_at,
 			             (SELECT COUNT(*) FROM user_routing r WHERE r.family_id = f.family_id) AS account_count
 			      FROM families f
 			      ORDER BY CASE WHEN f.status = 'active' THEN 0 ELSE 1 END, f.created_at, f.family_id`,
 			args: [],
 		}),
 		registry.execute({
-			sql: 'SELECT email, family_id, user_id, role, is_platform_admin, created_at, updated_at FROM user_routing ORDER BY created_at, email',
+			sql: `SELECT r.email, r.family_id, r.user_id, r.role, r.is_platform_admin, r.last_login_at,
+			             r.inactivity_warn_14d_sent_at, r.inactivity_warn_7d_sent_at,
+			             f.last_record_at, r.created_at, r.updated_at
+			      FROM user_routing r
+			      LEFT JOIN families f ON f.family_id = r.family_id
+			      ORDER BY r.created_at, r.email`,
 			args: [],
 		}),
 		registry.execute({
@@ -82,6 +100,11 @@ export async function buildRegistryView(): Promise<RegistryView> {
 
 	const s = settingsRows.rows[0] as Record<string, unknown> | undefined;
 	const signup = effectiveSignup(s as any);
+	const retirement = effectiveInactivityRetirement(s as any);
+
+	// A timestamp column is either a string or null; never render it as the
+	// literal "null"/"undefined" that String() would produce for a missing one.
+	const nullable = (v: unknown): string | null => (v == null ? null : String(v));
 
 	return {
 		families: families.rows.map((r) => ({
@@ -90,6 +113,7 @@ export async function buildRegistryView(): Promise<RegistryView> {
 			familyCode: r.family_code == null ? null : String(r.family_code),
 			status: String(r.status ?? 'active'),
 			accountCount: Number(r.account_count ?? 0),
+			lastRecordAt: nullable(r.last_record_at),
 			createdAt: String(r.created_at ?? ''),
 			updatedAt: String(r.updated_at ?? ''),
 		})),
@@ -99,6 +123,10 @@ export async function buildRegistryView(): Promise<RegistryView> {
 			userId: String(r.user_id),
 			role: String(r.role ?? 'member'),
 			isPlatformAdmin: Number(r.is_platform_admin ?? 0) === 1,
+			lastLoginAt: nullable(r.last_login_at),
+			lastRecordAt: nullable(r.last_record_at),
+			inactivityWarn14dSentAt: nullable(r.inactivity_warn_14d_sent_at),
+			inactivityWarn7dSentAt: nullable(r.inactivity_warn_7d_sent_at),
 			createdAt: String(r.created_at ?? ''),
 			updatedAt: String(r.updated_at ?? ''),
 		})),
@@ -118,6 +146,9 @@ export async function buildRegistryView(): Promise<RegistryView> {
 			smtpUserSet: !!s?.smtp_user,
 			smtpPassSet: !!s?.smtp_pass,
 			smtpConfigured: !!(s?.smtp_host && s?.smtp_port),
+			inactivityRetirementEnabled: retirement.enabled,
+			inactivityRetirementEnvLocked: retirement.envLocked,
+			inactivityRetirementDays: retirement.days,
 			updatedAt: String(s?.updated_at ?? ''),
 		},
 	};

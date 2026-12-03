@@ -9,6 +9,7 @@ import { STAGE_CATEGORIES } from '../category-registry';
 import { ensureRegistry, getFamilyClient, provisionFamily, removeFamily } from '../namespaces';
 import { getAppSettings, sendMail, baseUrl, effectiveSignup } from '../mail';
 import { renderVerifyEmail, renderPasswordResetEmail } from '../mail-templates';
+import { recordUserLogin } from '../activity-stamp';
 import { jwtSecret, type AuthEnv } from '../auth';
 
 const authRoutes = new Hono<AuthEnv>();
@@ -130,10 +131,13 @@ authRoutes.post('/register', zValidator('json', registerSchema), async (c) => {
 
       await registry.execute({
         sql: `
-          INSERT INTO user_routing (id, email, family_id, user_id, role, is_platform_admin, verification_token, verification_expires, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+          INSERT INTO user_routing (id, email, family_id, user_id, role, is_platform_admin, verification_token, verification_expires, last_login_at, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
         `,
-        args: [randomUUID(), email, familyId, userId, 'owner', verificationToken, verificationExpires, now, now],
+        // Signing up is activity, whether or not a token is issued: the account
+        // has been used. Stamping last_login_at at register keeps a brand-new
+        // family from being counted as inactive from its created_at alone.
+        args: [randomUUID(), email, familyId, userId, 'owner', verificationToken, verificationExpires, now, now, now],
       });
     } catch (err) {
       await removeFamily(familyId).catch(() => {});
@@ -297,6 +301,10 @@ authRoutes.post('/login', zValidator('json', loginSchema), async (c) => {
     if (!isValid) {
       return c.json({ error: 'Invalid credentials' }, 401);
     }
+
+    // A successful sign-in is the activity that cancels an inactivity notice.
+    // Best-effort, so a registry hiccup cannot fail a valid login.
+    await recordUserLogin(route.user_id);
 
     // Generate JWT carrying the familyId the guard routes on.
     const token = jwt.sign(
