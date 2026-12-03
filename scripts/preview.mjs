@@ -7,7 +7,7 @@
 //
 // A preview is a namespace named nido-pr-<number> holding one API Deployment,
 // one web Deployment, their Services and an HTTPRoute. It is reached at
-// https://pr-<number>.previews.dev.nido-app.ca.
+// https://pr-<number>.previews.dev.cribtracker.ca.
 //
 // Everything that varies per PR — the namespace, the image tags, the
 // hostname — is rendered into deploy/kubernetes/preview/.render/nido-pr-<number>/
@@ -29,13 +29,13 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PREVIEW_DIR = join(REPO_ROOT, 'deploy', 'kubernetes', 'preview');
 const RENDER_DIR = join(PREVIEW_DIR, '.render');
 
-// The preview zone. One wildcard A record, *.previews.dev.nido-app.ca,
+// The preview zone. One wildcard A record, *.previews.dev.cribtracker.ca,
 // resolves every preview hostname to the Traefik LoadBalancer, and one
 // wildcard certificate covers every one of them. A wildcard matches exactly
-// one label, so pr-42.previews.dev.nido-app.ca works and
-// a.b.previews.dev.nido-app.ca does not — a PR number is the only thing
+// one label, so pr-42.previews.dev.cribtracker.ca works and
+// a.b.previews.dev.cribtracker.ca does not — a PR number is the only thing
 // that ever goes in a preview hostname.
-const HOST_SUFFIX = 'previews.dev.nido-app.ca';
+const HOST_SUFFIX = 'previews.dev.cribtracker.ca';
 
 const IMAGE_REPO = `ghcr.io/${(process.env.GITHUB_REPOSITORY || 'stewartshea/cribtracker').toLowerCase()}`;
 

@@ -179,7 +179,7 @@ This creates a test family with credentials:
 - **Password:** `TestPass123!`
 
 The same account is seeded into every pull-request preview, so the credentials
-above work on `pr-<number>.previews.dev.nido-app.ca` too. The seeder is
+above work on `pr-<number>.previews.dev.cribtracker.ca` too. The seeder is
 idempotent: a redeploy leaves an already-seeded database alone rather than
 duplicating records, and deleting the data directory is how you start over.
 
@@ -254,7 +254,7 @@ Every pull request gets a preview: a real deployment of the branch, in the
 cluster, with a database of its own, at
 
 ```
-https://pr-<number>.previews.dev.nido-app.ca
+https://pr-<number>.previews.dev.cribtracker.ca
 ```
 
 Both tiers are deployed, so a change can be exercised end to end before it
