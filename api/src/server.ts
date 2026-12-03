@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { requireAuth, jwtSecret, PUBLIC_AUTH_PATHS, type AuthEnv } from './auth';
 import { getDataDir, getMasterKeyHex } from './db-core';
 import { closeAllClients, ensureRegistry } from './namespaces';
+import { recordFamilyActivity } from './activity-stamp';
 import { log } from './logger';
 import { onError, onNotFound, requestLogger } from './request-log';
 import { installProcessHandlers, installSignalHandlers, logBoot } from './lifecycle';
@@ -59,6 +60,33 @@ app.notFound(onNotFound);
 app.use('/api/v1/*', async (c, next) => {
   if (PUBLIC_AUTH_PATHS.has(c.req.path)) return next();
   return requireAuth(c, next);
+});
+
+// Activity stamp for the inactivity-retirement ladder. Registered after the
+// auth guard, so `familyId` is on the context, and only acts on a *successful
+// mutation*: a family that is still logging care is the definition of not
+// inactive. Auth and settings routes are excluded because a sign-in has its own
+// precise stamp (recordUserLogin) and instance configuration is not family
+// activity. Best-effort throughout — a stamp failure must never change a
+// response the route already produced.
+app.use('/api/v1/*', async (c, next) => {
+  // `next()` stays outside the try: a downstream throw must keep propagating so
+  // onError still turns it into the right response. Only the best-effort stamp
+  // below is swallowed.
+  await next();
+  try {
+    const method = c.req.method;
+    if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') return;
+    const status = c.res.status;
+    if (status < 200 || status >= 300) return;
+    const familyId = c.get('familyId');
+    if (!familyId) return;
+    const path = c.req.path;
+    if (path.startsWith('/api/v1/auth/') || path.startsWith('/api/v1/settings/') || path.startsWith('/api/v1/users/')) return;
+    await recordFamilyActivity(familyId);
+  } catch {
+    // Never break a response that has already been written.
+  }
 });
 
 // Health check endpoints

@@ -132,6 +132,8 @@ export interface RegistryFamilyRow {
   status: string;
   /** Accounts whose routing points here; 0 means the family is retained but unreachable. */
   accountCount: number;
+  /** When the family last recorded anything; null when it never has. */
+  lastRecordAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -142,6 +144,14 @@ export interface RegistryUserRow {
   userId: string;
   role: string;
   isPlatformAdmin: boolean;
+  /** When the account last signed in; null when it never has. */
+  lastLoginAt: string | null;
+  /** When the account last recorded anything; null when it never has. */
+  lastRecordAt: string | null;
+  /** When the 14-day inactivity warning was emailed; null when not sent. */
+  inactivityWarn14dSentAt: string | null;
+  /** When the 7-day inactivity warning was emailed; null when not sent. */
+  inactivityWarn7dSentAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,6 +167,12 @@ export interface RegistrySettingsView {
   signupEnabled: boolean;
   signupEnvLocked: boolean;
   emailVerification: boolean;
+  /** Whether inactive accounts are retired automatically. */
+  inactivityRetirementEnabled: boolean;
+  /** Whether INACTIVITY_RETIREMENT_ENABLED pins the setting, locking the toggle. */
+  inactivityRetirementEnvLocked: boolean;
+  /** Days of inactivity before an account is retired. */
+  inactivityRetirementDays: number;
   smtpHost: string | null;
   smtpPort: number | null;
   smtpFrom: string | null;

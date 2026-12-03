@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { ensureRegistry } from '../namespaces';
-import { getAppSettings, sendMail, effectiveSignup } from '../mail';
+import { getAppSettings, sendMail, effectiveSignup, effectiveInactivityRetirement } from '../mail';
 import { renderSmtpTestEmail } from '../mail-templates';
 import { buildSystemOverview } from '../system-overview';
 import { buildRegistryView } from '../registry-view';
@@ -19,10 +19,13 @@ const updateSettingsSchema = z.object({
 	smtpUser: z.string().max(255).nullable().optional(),
 	smtpPass: z.string().max(1024).nullable().optional(),
 	smtpFrom: z.string().email().nullable().optional(),
+	inactivityRetirementEnabled: z.boolean().optional(),
+	inactivityRetirementDays: z.number().int().min(15).max(3650).optional(),
 });
 
 function snakeToCamel(row: any) {
 	const signup = effectiveSignup(row as any);
+	const retirement = effectiveInactivityRetirement(row as any);
 	return {
 		signupEnabled: signup.enabled,
 		signupEnvLocked: signup.envLocked,
@@ -33,6 +36,10 @@ function snakeToCamel(row: any) {
 		smtpUser: row?.smtp_user ?? null,
 		smtpFrom: row?.smtp_from ?? null,
 		smtpConfigured: !!(row?.smtp_host && row?.smtp_port),
+		inactivityRetirementEnabled: retirement.enabled,
+		inactivityRetirementEnvLocked: retirement.envLocked,
+		inactivityRetirementDbValue: Number(row?.inactivity_retirement_enabled ?? 0) === 1,
+		inactivityRetirementDays: retirement.days,
 	};
 }
 
@@ -65,7 +72,10 @@ settingsRoutes.put('/', zValidator('json', updateSettingsSchema), async (c) => {
 	// Only an owner of any family may change instance settings.
 	if (!(await isPlatformAdmin(userId))) return c.json({ error: "Platform admin access required" }, 403);
 
-	const { signupEnabled, emailVerification, smtpHost, smtpPort, smtpUser, smtpPass, smtpFrom } = c.req.valid('json');
+	const {
+		signupEnabled, emailVerification, smtpHost, smtpPort, smtpUser, smtpPass, smtpFrom,
+		inactivityRetirementEnabled, inactivityRetirementDays,
+	} = c.req.valid('json');
 
 	const current = await getAppSettings();
 	const updates: string[] = [];
@@ -80,6 +90,8 @@ settingsRoutes.put('/', zValidator('json', updateSettingsSchema), async (c) => {
 	if (smtpUser !== undefined) set('smtp_user', smtpUser ?? null);
 	if (smtpPass !== undefined) set('smtp_pass', smtpPass ?? null);
 	if (smtpFrom !== undefined) set('smtp_from', smtpFrom ?? null);
+	if (inactivityRetirementEnabled !== undefined) set('inactivity_retirement_enabled', inactivityRetirementEnabled ? 1 : 0);
+	if (inactivityRetirementDays !== undefined) set('inactivity_retirement_days', inactivityRetirementDays);
 	if (updates.length > 0) {
 		updates.push('updated_at = ?');
 		params.push(new Date().toISOString());

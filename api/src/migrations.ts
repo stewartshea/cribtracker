@@ -125,6 +125,54 @@ export const REGISTRY_MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_mcp_tokens_family ON mcp_tokens(family_id);
     `,
   },
+  {
+    // Stale-account visibility and configurable inactivity retirement.
+    //
+    // The registry learns when each account last signed in and when its family
+    // last recorded anything, so the Admin panel can show an idle family and a
+    // sweep can warn before it retires one. These stamps live in the registry
+    // rather than a family database because the sweep must judge every family
+    // from the control plane alone: it opens a family file only at the last
+    // moment, to personalize the notice or to remove the family (AGENTS.md).
+    //
+    // The two policy columns mirror the signup switch's shape — an instance
+    // setting that an env var can lock — and default to off/60 so an upgrade
+    // changes nobody's behaviour until an operator opts in.
+    //
+    // Guarded rather than plain SQL because SQLite has no ADD COLUMN IF NOT
+    // EXISTS: a database already carrying a column at this version (an
+    // interrupted upgrade, or a rewound user_version) must not throw and block
+    // the registry from opening.
+    version: 5,
+    name: 'registry-inactivity-retirement',
+    run: (raw) => {
+      const userColumns = raw.pragma('table_info(user_routing)') as Array<{ name: string }>;
+      const userHas = (name: string) => userColumns.some((c) => c.name === name);
+      if (!userHas('last_login_at')) {
+        raw.exec('ALTER TABLE user_routing ADD COLUMN last_login_at TEXT');
+      }
+      if (!userHas('inactivity_warn_14d_sent_at')) {
+        raw.exec('ALTER TABLE user_routing ADD COLUMN inactivity_warn_14d_sent_at TEXT');
+      }
+      if (!userHas('inactivity_warn_7d_sent_at')) {
+        raw.exec('ALTER TABLE user_routing ADD COLUMN inactivity_warn_7d_sent_at TEXT');
+      }
+
+      const familyColumns = raw.pragma('table_info(families)') as Array<{ name: string }>;
+      if (!familyColumns.some((c) => c.name === 'last_record_at')) {
+        raw.exec('ALTER TABLE families ADD COLUMN last_record_at TEXT');
+      }
+
+      const settingsColumns = raw.pragma('table_info(app_settings)') as Array<{ name: string }>;
+      const settingsHas = (name: string) => settingsColumns.some((c) => c.name === name);
+      if (!settingsHas('inactivity_retirement_enabled')) {
+        raw.exec('ALTER TABLE app_settings ADD COLUMN inactivity_retirement_enabled INTEGER NOT NULL DEFAULT 0');
+      }
+      if (!settingsHas('inactivity_retirement_days')) {
+        raw.exec('ALTER TABLE app_settings ADD COLUMN inactivity_retirement_days INTEGER NOT NULL DEFAULT 60');
+      }
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

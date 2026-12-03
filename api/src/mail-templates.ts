@@ -234,6 +234,76 @@ export function renderAccountDeletedEmail(opts: { firstName?: string | null; fam
 	};
 }
 
+/**
+ * The heads-up that an account is about to be retired for inactivity.
+ *
+ * Deliberately calm and actionable rather than alarming: the whole point is to
+ * give someone who has drifted away a clear way back, and the CTA is the one
+ * gesture that cancels the clock. The same renderer serves both the 14-day and
+ * the 7-day notice — only `daysRemaining` changes — so the two reads stay in
+ * step.
+ */
+export function renderInactivityWarningEmail(opts: {
+	firstName?: string | null;
+	daysRemaining: number;
+	inactiveDays: number;
+	loginUrl: string;
+}): RenderedEmail {
+	const days = opts.daysRemaining;
+	const plural = days === 1 ? 'day' : 'days';
+	return {
+		subject: `Your CribTracker account will be retired in ${days} ${plural}`,
+		text: [
+			greeting(opts.firstName),
+			'',
+			`Your CribTracker account has been inactive for about ${opts.inactiveDays} days, and accounts inactive that long are retired automatically.`,
+			'',
+			`Sign in within the next ${days} ${plural} to keep it. Signing in, or logging any family record, resets the inactivity clock.`,
+			opts.loginUrl,
+			'',
+			'If you no longer need the account, no action is needed — it will be retired automatically.',
+		].join('\n'),
+		html: layout({
+			preheader: `Sign in within ${days} ${plural} to keep your CribTracker account.`,
+			heading: `Your account will be retired in ${days} ${plural}`,
+			intro: `${greeting(opts.firstName)} your CribTracker account has been inactive for about ${opts.inactiveDays} days. Accounts inactive that long are retired automatically, so this is a heads-up before that happens.`,
+			cta: { label: 'Sign in to keep my account', url: opts.loginUrl },
+			footnote: `Sign in within ${days} ${plural} to keep your account. Signing in, or logging any family record, resets the inactivity clock.`,
+			closing: 'Talk soon,',
+		}),
+	};
+}
+
+/**
+ * Sent after a family has actually been retired. It can only ever be read, so
+ * it is written to be clear about what happened and honest about the one path
+ * back (an operator restoring a backup), not to invite a reply that nobody is
+ * watching.
+ */
+export function renderAccountRetiredEmail(opts: {
+	firstName?: string | null;
+	inactiveDays: number;
+}): RenderedEmail {
+	return {
+		subject: 'Your CribTracker account has been retired',
+		text: [
+			greeting(opts.firstName),
+			'',
+			`Your CribTracker account was retired because it had been inactive for ${opts.inactiveDays} days.`,
+			'The account and its family records have been removed from this CribTracker instance.',
+			'',
+			'If this was a mistake, contact whoever runs this CribTracker instance — a recent backup may be able to restore it.',
+		].join('\n'),
+		html: layout({
+			preheader: 'Your CribTracker account has been retired after a long period of inactivity.',
+			heading: 'Account retired',
+			intro: `${greeting(opts.firstName)} your CribTracker account was retired because it had been inactive for ${opts.inactiveDays} days. The account and its family records have been removed from this instance.`,
+			footnote: 'If this was a mistake, contact whoever runs this CribTracker instance — a recent backup may be able to restore it.',
+			closing: 'Take care,',
+		}),
+	};
+}
+
 export interface InventoryAlertLine {
 	itemName: string;
 	signalLabel: string;

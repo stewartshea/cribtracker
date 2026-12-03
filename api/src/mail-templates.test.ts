@@ -7,6 +7,8 @@ import {
 	renderSmtpTestEmail,
 	renderAccountDeletedEmail,
 	renderUpcomingAppointmentsEmail,
+	renderInactivityWarningEmail,
+	renderAccountRetiredEmail,
 } from './mail-templates';
 
 const URL = 'https://cribtracker.test/join?family=abc&token=xyz';
@@ -122,5 +124,59 @@ describe('upcoming email', () => {
 		const mail = renderUpcomingAppointmentsEmail({ appointments: [{ title: 'Odd', when: 'soon' }], appointmentsUrl: URL });
 		expect(mail.text).toContain('soon');
 		expect(mail.html).not.toContain('Invalid Date');
+	});
+});
+
+describe('inactivity emails', () => {
+	const loginUrl = 'https://cribtracker.test/login';
+
+	it('renders both the 14-day and 7-day warnings with subject, text and html', () => {
+		for (const daysRemaining of [14, 7]) {
+			const mail = renderInactivityWarningEmail({ firstName: 'Ada', daysRemaining, inactiveDays: 60, loginUrl });
+			expect(mail.subject.length).toBeGreaterThan(0);
+			expect(mail.subject).toContain(String(daysRemaining));
+			expect(mail.subject).toContain('CribTracker');
+			expect(mail.text).toContain('Hi Ada,');
+			expect(mail.html).toContain('<!doctype html>');
+			// The one gesture that cancels the clock, and it is repeated in the
+			// text part for clients that strip the button.
+			expect(mail.text).toContain(loginUrl);
+			expect(mail.html).toContain('href="https://cribtracker.test/login"');
+			expect(mail.html).toContain('Sign in to keep my account');
+		}
+	});
+
+	it('states when the account will be retired and why', () => {
+		const mail = renderInactivityWarningEmail({ firstName: 'Ada', daysRemaining: 14, inactiveDays: 60, loginUrl });
+		expect(mail.text).toContain('inactive for about 60 days');
+		expect(mail.html).toContain('14 days');
+	});
+
+	it('renders the account-retired notice', () => {
+		const mail = renderAccountRetiredEmail({ firstName: 'Ada', inactiveDays: 60 });
+		expect(mail.subject).toContain('retired');
+		expect(mail.subject).toContain('CribTracker');
+		expect(mail.text).toContain('60 days');
+		expect(mail.html).toContain('<!doctype html>');
+	});
+
+	it('uses a neutral greeting when no first name is known', () => {
+		expect(renderInactivityWarningEmail({ firstName: null, daysRemaining: 14, inactiveDays: 60, loginUrl }).text)
+			.toContain('Hi,');
+		expect(renderAccountRetiredEmail({ firstName: null, inactiveDays: 60 }).text).toContain('Hi,');
+	});
+
+	// A first name is free text a user typed; it is interpolated into mail that
+	// lands in an inbox, so it must not be able to inject markup.
+	it('escapes an untrusted first name in the html part', () => {
+		const warning = renderInactivityWarningEmail({
+			firstName: '<img src=x onerror=alert(1)>', daysRemaining: 14, inactiveDays: 60, loginUrl,
+		});
+		expect(warning.html).not.toContain('<img');
+		expect(warning.html).toContain('&lt;img src=x');
+
+		const retired = renderAccountRetiredEmail({ firstName: '<script>alert(1)</script>', inactiveDays: 60 });
+		expect(retired.html).not.toContain('<script>');
+		expect(retired.html).toContain('&lt;script&gt;');
 	});
 });

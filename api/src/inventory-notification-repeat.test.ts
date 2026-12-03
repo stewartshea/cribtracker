@@ -17,9 +17,11 @@ vi.mock('./mail', () => ({
 		id: 1, signup_enabled: 1, email_verification: 0,
 		smtp_host: 'smtp.test', smtp_port: 2525,
 		smtp_user: null, smtp_pass: null, smtp_from: null,
+		inactivity_retirement_enabled: 0, inactivity_retirement_days: 60,
 	}),
 	smtpConfigured: () => true,
 	effectiveSignup: () => ({ enabled: true, envLocked: false }),
+	effectiveInactivityRetirement: () => ({ enabled: false, envLocked: false, days: 60 }),
 	sendMail: async (_settings: unknown, to: string, message: { subject: string }) => {
 		sent.push({ to, subject: message.subject });
 	},
