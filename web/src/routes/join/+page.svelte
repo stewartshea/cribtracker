@@ -50,13 +50,13 @@
 </svelte:head>
 
 <div class="min-h-[80vh] flex flex-col items-center justify-center px-4 py-8">
-	<div class="text-center mb-8">
-		<div class="inline-flex justify-center mb-3"><MascotLogo size={140} /></div>
-		<h1 class="text-4xl font-display font-bold text-ink mb-2">CribTracker</h1>
-		<p class="text-base text-ink-soft italic">family &amp; home care</p>
+	<div class="text-center mb-7">
+		<div class="inline-flex justify-center mb-2"><MascotLogo size={164} /></div>
+		<h1 class="text-4xl font-display font-bold text-ink tracking-tight mb-2">CribTracker</h1>
+		<span class="inline-block px-3.5 py-1 rounded-full bg-primary text-accent text-xs font-bold uppercase tracking-widest shadow-sm">Family &amp; Home Care</span>
 	</div>
 
-	<div class="w-full max-w-md bg-surface rounded-2xl shadow-card p-6 md:p-8 border border-line-soft">
+	<div class="w-full max-w-md bg-surface rounded-2xl shadow-soft p-6 md:p-8 border-2 border-line-soft">
 		{#if !ready}
 			<p class="text-center text-ink-soft text-sm">Loading invitation…</p>
 		{:else if done}
@@ -89,13 +89,13 @@
 			{/if}
 
 {#if !isAuthed}
-				<p class="text-sm text-ink-oft mb-4">
+				<p class="text-sm text-ink-soft mb-4">
 					You need an account to accept this invitation. This invitation was sent to your email address.
 				</p>
-				<a href="/login?register=1&amp;next={encodeURIComponent(returnTo)}" class="block w-full min-h-[44px] text-center bg-primary text-on-primary py-2 px-4 rounded-xl font-semibold mb-3">Create an account</a>
+				<a href="/login?register=1&amp;next={encodeURIComponent(returnTo)}" class="block w-full min-h-[44px] text-center bg-primary hover:bg-primary-hover text-on-primary py-2 px-4 rounded-xl font-semibold mb-3">Create an account</a>
 				<a href="/login?next={encodeURIComponent(returnTo)}" class="block w-full min-h-[44px] text-center bg-surface2 text-ink-soft py-2 px-4 rounded-xl font-semibold border border-line-soft">I already have an account</a>
 			{:else}
-				<button type="button" on:click={accept} disabled={submitting} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary disabled:opacity-50 font-semibold">
+				<button type="button" on:click={accept} disabled={submitting} class="w-full min-h-[44px] bg-primary text-on-primary py-2 px-4 rounded-xl hover:bg-primary-hover disabled:opacity-50 font-semibold">
 					{submitting ? 'Joining…' : 'Accept invitation'}
 				</button>
 				<p class="text-xs text-ink-soft mt-4 text-center">

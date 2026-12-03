@@ -22,9 +22,10 @@
 
 ## Design Principles
 
-- **Never hardcode colors.** This app has a full theme engine: 7 palettes ×
-  light/dark (14 presets — forest/sage/slate/espresso/terracotta/ocean/blush)
-  defined as CSS variables in `web/src/app.css` under `[data-theme='...']`,
+- **Never hardcode colors.** This app has a full theme engine: 8 palettes ×
+  light/dark (16 presets — crib/forest/sage/slate/espresso/terracotta/ocean/blush,
+  defaulting to `crib-light` derived from the CribTracker logo) defined as CSS
+  variables in `web/src/app.css` under `[data-theme='...']`,
   switchable at runtime via `ThemePicker.svelte` + `theme.ts`, with a
   matching custom-theme editor. Tailwind exposes them as semantic classes in
   `tailwind.config.js`: `bg-page`, `bg-surface`, `bg-surface2`, `text-ink`,
@@ -34,9 +35,9 @@
   `border-ok-line`. A hardcoded hex or raw Tailwind palette color (e.g.
   `bg-green-600`, `#2f6d3f`) renders wrong (or invisibly) in every theme
   except the one you happened to eyeball.
-- **Typography**: headings/display text use `font-display` (Lora, serif);
-  body/UI text uses the default `font-sans` (Inter). Don't add a third
-  family.
+- **Typography**: headings/display text use `font-display` (Fredoka, rounded
+  geometric display); body/UI text uses the default `font-sans` (Inter). Don't
+  add a third family.
 - **Card shell**: `bg-surface rounded-xl shadow-sm border border-line-soft
   p-4` is the standard content-card pattern (used consistently across
   family/dashboard). Match it for new cards rather than inventing a new

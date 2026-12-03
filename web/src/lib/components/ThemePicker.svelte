@@ -144,14 +144,14 @@
 			<div class="flex items-center justify-center gap-2 mb-8">
 				<button
 					type="button"
-					class="px-4 min-h-[44px] rounded-full text-base font-medium transition-colors { !isDark ? 'bg-accent text-on-primary' : 'text-ink-soft hover:text-ink hover:bg-surface2' }"
+					class="px-5 min-h-[44px] rounded-full text-base font-semibold transition-colors { !isDark ? 'bg-accent text-on-accent shadow-sm' : 'text-ink-soft hover:text-ink hover:bg-surface2' }"
 					on:click={() => setDark(false)}
 				>
 					Light
 				</button>
 				<button
 					type="button"
-					class="px-4 min-h-[44px] rounded-full text-base font-medium transition-colors { isDark ? 'bg-accent text-on-primary' : 'text-ink-soft hover:text-ink hover:bg-surface2' }"
+					class="px-5 min-h-[44px] rounded-full text-base font-semibold transition-colors { isDark ? 'bg-accent text-on-accent shadow-sm' : 'text-ink-soft hover:text-ink hover:bg-surface2' }"
 					on:click={() => setDark(true)}
 				>
 					Dark
