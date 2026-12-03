@@ -42,7 +42,7 @@
 			}
 			const res = await familiesAPI.list();
 			const families = res.data.families ?? [];
-			const familyId = localStorage.getItem('nido.defaultFamily') ?? families[0]?.familyId;
+			const familyId = localStorage.getItem('cribtracker.defaultFamily') ?? families[0]?.familyId;
 			if (!familyId) { loaded = true; return; }
 			const membersRes = await familiesAPI.members(familyId);
 			members = (membersRes.data.members ?? []).map((m: any) => ({ id: Number(m.id), name: m.name, trackable: m.trackable !== false }));
@@ -58,7 +58,7 @@
 	onMount(load);
 </script>
 
-<svelte:head><title>Inventory · Nido</title></svelte:head>
+<svelte:head><title>Inventory · CribTracker</title></svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-4 md:py-6">
 	<div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">

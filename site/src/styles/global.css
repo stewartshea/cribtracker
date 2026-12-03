@@ -1,6 +1,6 @@
 /* Self-hosted brand font. One family — Inter — for headings and body alike, so
    every page reads as a single voice. Self-hosted rather than fetched from a
-   CDN: Nido is a privacy-first tool and its docs should not phone a third
+   CDN: CribTracker is a privacy-first tool and its docs should not phone a third
    party. */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
@@ -8,7 +8,7 @@
 @import '@fontsource/inter/700.css';
 
 /*
- * Nido brand tokens, lifted verbatim from the client's `blush` palette
+ * CribTracker brand tokens, lifted verbatim from the client's `blush` palette
  * (`web/src/app.css`) so the docs never drift from the app.
  *
  *   ink      #322426   accent    #BE7882
@@ -28,23 +28,23 @@
  */
 
 :root {
-	--nido-ink: #322426;
-	--nido-ink-soft: #684852;
-	--nido-page: #faf8f6;
-	--nido-surface: #fffffd;
-	--nido-primary: #4e2e36;
-	--nido-primary-hover: #3e242b;
-	--nido-accent: #be7882;
-	--nido-accent-soft: #fae8ec;
-	--nido-line: #a87886;
-	--nido-line-soft: #decace;
-	--nido-link: #4e2e36;
-	--nido-link-hover: #3e242b;
-	--nido-alert: #a83a4e; /* deep rose-red: irreversible-action callouts */
+	--ct-ink: #322426;
+	--ct-ink-soft: #684852;
+	--ct-page: #faf8f6;
+	--ct-surface: #fffffd;
+	--ct-primary: #4e2e36;
+	--ct-primary-hover: #3e242b;
+	--ct-accent: #be7882;
+	--ct-accent-soft: #fae8ec;
+	--ct-line: #a87886;
+	--ct-line-soft: #decace;
+	--ct-link: #4e2e36;
+	--ct-link-hover: #3e242b;
+	--ct-alert: #a83a4e; /* deep rose-red: irreversible-action callouts */
 
-	--nido-card: var(--nido-surface);
-	--nido-card-shadow: 0 1px 2px rgb(50 36 38 / 0.05), 0 4px 16px rgb(50 36 38 / 0.06);
-	--nido-card-radius: 0.75rem;
+	--ct-card: var(--ct-surface);
+	--ct-card-shadow: 0 1px 2px rgb(50 36 38 / 0.05), 0 4px 16px rgb(50 36 38 / 0.06);
+	--ct-card-radius: 0.75rem;
 
 	/* Starlight font slot. One family: Inter, for headings and body alike. */
 	--sl-font: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -78,20 +78,20 @@
 	--sl-color-accent: #be7882;
 	--sl-color-accent-low: #4e2e36; /* deep plum: text on rose fills */
 
-	--nido-card: #2e2226;
-	--nido-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
-	--nido-ink: #ece4e6;
-	--nido-ink-soft: #ba929e;
-	--nido-page: #261c20;
-	--nido-surface: #2e2226;
-	--nido-primary: #1c1014;
-	--nido-primary-hover: #140c0f;
-	--nido-accent-soft: #5c3a42;
-	--nido-line: #78505c;
-	--nido-line-soft: #463038;
-	--nido-link: #be7882;
-	--nido-link-hover: #d4a0a8;
-	--nido-alert: #e08b9a; /* lifted for the dark page: ~5:1 on #261c20 */
+	--ct-card: #2e2226;
+	--ct-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+	--ct-ink: #ece4e6;
+	--ct-ink-soft: #ba929e;
+	--ct-page: #261c20;
+	--ct-surface: #2e2226;
+	--ct-primary: #1c1014;
+	--ct-primary-hover: #140c0f;
+	--ct-accent-soft: #5c3a42;
+	--ct-line: #78505c;
+	--ct-line-soft: #463038;
+	--ct-link: #be7882;
+	--ct-link-hover: #d4a0a8;
+	--ct-alert: #e08b9a; /* lifted for the dark page: ~5:1 on #261c20 */
 }
 
 /* --------------------------------------------------------------- light --- */
@@ -112,9 +112,9 @@
 	--sl-color-accent: #4e2e36;
 	--sl-color-accent-low: #fae8ec; /* accent-soft: fills behind dark text */
 
-	--nido-card: #fffffd;
-	--nido-link: #4e2e36;
-	--nido-link-hover: #3e242b;
+	--ct-card: #fffffd;
+	--ct-link: #4e2e36;
+	--ct-link-hover: #3e242b;
 }
 
 /* --------------------------------------------------------- brand type --- */
@@ -154,7 +154,7 @@ h6,
 	bottom: 0;
 	width: 3.5rem;
 	height: 2px;
-	background: var(--nido-accent);
+	background: var(--ct-accent);
 	border-radius: 2px;
 }
 
@@ -162,8 +162,8 @@ h6,
 
 /* Blockquote / aside: warm rose, not blue. */
 .sl-markdown-content blockquote {
-	border-inline-start: 3px solid var(--nido-accent);
-	background: var(--nido-accent-soft);
+	border-inline-start: 3px solid var(--ct-accent);
+	background: var(--ct-accent-soft);
 	color: var(--sl-color-gray-1);
 }
 
@@ -184,64 +184,64 @@ h6,
 }
 
 /* Cards used by both the docs and the marketing pages. */
-.nido-card {
-	background: var(--nido-card);
+.ct-card {
+	background: var(--ct-card);
 	border: 1px solid var(--sl-color-gray-5);
-	border-radius: var(--nido-card-radius);
-	box-shadow: var(--nido-card-shadow);
+	border-radius: var(--ct-card-radius);
+	box-shadow: var(--ct-card-shadow);
 	padding: 1.1rem 1.35rem;
 }
 
 /* Rose top rule marks the sections that answer a direct question. */
-.nido-card--edge {
-	border-top: 2px solid var(--nido-accent);
+.ct-card--edge {
+	border-top: 2px solid var(--ct-accent);
 }
 
 /* Rose-red left rule marks the actions that cannot be undone. */
-.nido-card--alert {
-	border-inline-start: 3px solid var(--nido-alert);
+.ct-card--alert {
+	border-inline-start: 3px solid var(--ct-alert);
 }
 
-/* Side-by-side comparison of the two ways to run Nido. `auto-fit` with a
+/* Side-by-side comparison of the two ways to run CribTracker. `auto-fit` with a
    minmax floor collapses it to a single column on its own once the columns
    would be too narrow to read, so there is no breakpoint to keep in sync. */
-.nido-options {
+.ct-options {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
 	gap: 1rem;
 	margin: 1.5rem 0;
 }
 
-.nido-option {
+.ct-option {
 	display: flex;
 	flex-direction: column;
-	background: var(--nido-card);
+	background: var(--ct-card);
 	border: 1px solid var(--sl-color-gray-5);
-	border-top: 2px solid var(--nido-accent);
-	border-radius: var(--nido-card-radius);
-	box-shadow: var(--nido-card-shadow);
+	border-top: 2px solid var(--ct-accent);
+	border-radius: var(--ct-card-radius);
+	box-shadow: var(--ct-card-shadow);
 	padding: 1.1rem 1.35rem;
 }
 
-.nido-option h3 {
+.ct-option h3 {
 	margin-top: 0;
 	font-size: 1.15rem;
 }
 
 /* Pins each card's link to the bottom so the two CTAs line up. */
-.nido-option > p:last-child {
+.ct-option > p:last-child {
 	margin-top: auto;
 	margin-bottom: 0;
 	padding-top: 0.75rem;
 }
 
-.nido-option-tag {
+.ct-option-tag {
 	font-family: var(--sl-font);
 	font-size: 0.72rem;
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: var(--nido-link);
+	color: var(--ct-link);
 	border: 1px solid currentColor;
 	border-radius: 999px;
 	padding: 0.15rem 0.55rem;
@@ -282,7 +282,7 @@ h6,
    "It's a web app" notice: a compact centered badge plus a one-liner,
    right under the hero tagline. No app-store logos — the common tag
    is the point. */
-.nido-webapp {
+.ct-webapp {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -294,14 +294,14 @@ h6,
 	color: var(--sl-color-gray-2);
 }
 
-.nido-webapp__badge {
+.ct-webapp__badge {
 	font-family: var(--sl-font);
 	font-size: 0.7rem;
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--nido-accent);
-	border: 1px solid var(--nido-accent);
+	color: var(--ct-accent);
+	border: 1px solid var(--ct-accent);
 	border-radius: 999px;
 	padding: 0.15rem 0.6rem;
 	white-space: nowrap;
@@ -315,18 +315,18 @@ h6,
 /* and interactive slide pills below.                                 */
 /* ---------------------------------------------------------------- */
 
-.nido-carousel {
+.ct-carousel {
 	margin: 0.75rem 0 1.5rem;
 }
 
-.nido-carousel__header {
+.ct-carousel__header {
 	display: flex;
 	justify-content: center;
 	margin-bottom: 0.85rem;
 }
 
 /* Segmented track switcher: Baby | Family | Household */
-.nido-carousel__tabs {
+.ct-carousel__tabs {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
@@ -334,10 +334,10 @@ h6,
 	background: var(--sl-color-gray-6);
 	border: 1px solid var(--sl-color-gray-5);
 	border-radius: 999px;
-	box-shadow: var(--nido-card-shadow);
+	box-shadow: var(--ct-card-shadow);
 }
 
-.nido-carousel__tab {
+.ct-carousel__tab {
 	appearance: none;
 	margin: 0;
 	border: 0;
@@ -353,48 +353,48 @@ h6,
 	transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
-.nido-carousel__tab:hover {
+.ct-carousel__tab:hover {
 	color: var(--sl-color-gray-1);
 }
 
-.nido-carousel__tab[aria-selected='true'] {
+.ct-carousel__tab[aria-selected='true'] {
 	background: var(--sl-color-accent-high);
 	color: var(--sl-color-black);
 	box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
 }
 
 /* Hide slides and slide pills that belong to inactive tracks. */
-.nido-carousel[data-track] .nido-slide {
+.ct-carousel[data-track] .ct-slide {
 	display: none;
 }
 
-.nido-carousel[data-track='baby'] .nido-slide[data-track-slide='baby'],
-.nido-carousel[data-track='family'] .nido-slide[data-track-slide='family'],
-.nido-carousel[data-track='household'] .nido-slide[data-track-slide='household'] {
+.ct-carousel[data-track='baby'] .ct-slide[data-track-slide='baby'],
+.ct-carousel[data-track='family'] .ct-slide[data-track-slide='family'],
+.ct-carousel[data-track='household'] .ct-slide[data-track-slide='household'] {
 	display: grid;
 }
 
-.nido-carousel[data-track] .nido-carousel__dot {
+.ct-carousel[data-track] .ct-carousel__dot {
 	display: none;
 }
 
-.nido-carousel[data-track='baby'] .nido-carousel__dot[data-track-dot='baby'],
-.nido-carousel[data-track='family'] .nido-carousel__dot[data-track-dot='family'],
-.nido-carousel[data-track='household'] .nido-carousel__dot[data-track-dot='household'] {
+.ct-carousel[data-track='baby'] .ct-carousel__dot[data-track-dot='baby'],
+.ct-carousel[data-track='family'] .ct-carousel__dot[data-track-dot='family'],
+.ct-carousel[data-track='household'] .ct-carousel__dot[data-track-dot='household'] {
 	display: inline-flex;
 }
 
-.nido-carousel[data-track] .nido-carousel__also {
+.ct-carousel[data-track] .ct-carousel__also {
 	display: none;
 }
 
-.nido-carousel[data-track='baby'] .nido-carousel__also[data-track-also='baby'],
-.nido-carousel[data-track='family'] .nido-carousel__also[data-track-also='family'],
-.nido-carousel[data-track='household'] .nido-carousel__also[data-track-also='household'] {
+.ct-carousel[data-track='baby'] .ct-carousel__also[data-track-also='baby'],
+.ct-carousel[data-track='family'] .ct-carousel__also[data-track-also='family'],
+.ct-carousel[data-track='household'] .ct-carousel__also[data-track-also='household'] {
 	display: flex;
 }
 
-.nido-carousel__track {
+.ct-carousel__track {
 	display: flex;
 	gap: 0;
 	margin: 0;
@@ -407,12 +407,12 @@ h6,
 	scrollbar-width: none;
 }
 
-.nido-carousel__track::-webkit-scrollbar {
+.ct-carousel__track::-webkit-scrollbar {
 	display: none;
 }
 
 /* Each slide: full-width, text on the left, phone on the right. */
-.nido-slide {
+.ct-slide {
 	flex: 0 0 100%;
 	scroll-snap-align: center;
 	display: grid;
@@ -425,21 +425,21 @@ h6,
 }
 
 /* Text block: eyebrow, headline, description. */
-.nido-slide__text {
+.ct-slide__text {
 	display: flex;
 	flex-direction: column;
 	gap: 0.6rem;
 }
 
-.nido-slide__eyebrow {
+.ct-slide__eyebrow {
 	font-size: 0.78rem;
 	font-weight: 600;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--nido-accent);
+	color: var(--ct-accent);
 }
 
-.nido-slide__text h3 {
+.ct-slide__text h3 {
 	margin: 0;
 	font-size: clamp(1.5rem, 3.2vw, 2.25rem);
 	font-weight: 600;
@@ -448,7 +448,7 @@ h6,
 	color: var(--sl-color-gray-1);
 }
 
-.nido-slide__text p {
+.ct-slide__text p {
 	margin: 0;
 	font-size: 1.05rem;
 	line-height: 1.55;
@@ -458,15 +458,15 @@ h6,
 
 /* Phone screenshot: rounded, subtle shadow, fixed width so it doesn't
    stretch. Sits to the right of the text on desktop. */
-.nido-slide__phone {
+.ct-slide__phone {
 	width: 14rem;
 }
 
-.nido-slide__phone img {
+.ct-slide__phone img {
 	display: block;
 	width: 100%;
 	height: auto;
-	background: var(--nido-card);
+	background: var(--ct-card);
 	border: 1px solid var(--sl-color-gray-5);
 	border-radius: 1.85rem;
 	box-shadow: 0 8px 32px rgb(50 36 38 / 0.12), 0 2px 8px rgb(50 36 38 / 0.08);
@@ -484,7 +484,7 @@ h6,
 }
 
 /* Slide controls below the carousel: prev/next arrows + named slide pills. */
-.nido-carousel__controls {
+.ct-carousel__controls {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -493,14 +493,14 @@ h6,
 	padding-bottom: 0.35rem;
 }
 
-.nido-carousel__dots {
+.ct-carousel__dots {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
 	gap: 0.35rem;
 }
 
-.nido-carousel__dot {
+.ct-carousel__dot {
 	appearance: none;
 	margin: 0;
 	align-items: center;
@@ -508,7 +508,7 @@ h6,
 	padding: 0.28rem 0.75rem;
 	border-radius: 999px;
 	border: 1px solid var(--sl-color-gray-5);
-	background: var(--nido-card);
+	background: var(--ct-card);
 	color: var(--sl-color-gray-2);
 	font-family: var(--sl-font);
 	font-size: 0.78rem;
@@ -518,19 +518,19 @@ h6,
 	transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.nido-carousel__dot:hover {
+.ct-carousel__dot:hover {
 	color: var(--sl-color-gray-1);
 	border-color: var(--sl-color-gray-4);
 }
 
-.nido-carousel__dot[aria-current='true'] {
-	background: var(--nido-accent-soft);
-	border-color: var(--nido-accent);
+.ct-carousel__dot[aria-current='true'] {
+	background: var(--ct-accent-soft);
+	border-color: var(--ct-accent);
 	color: var(--sl-color-gray-1);
 	font-weight: 600;
 }
 
-.nido-carousel__arrow {
+.ct-carousel__arrow {
 	appearance: none;
 	margin: 0;
 	display: inline-flex;
@@ -540,7 +540,7 @@ h6,
 	height: 1.9rem;
 	border-radius: 50%;
 	border: 1px solid var(--sl-color-gray-5);
-	background: var(--nido-card);
+	background: var(--ct-card);
 	color: var(--sl-color-gray-1);
 	font-size: 1.1rem;
 	line-height: 1;
@@ -548,18 +548,18 @@ h6,
 	transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 
-.nido-carousel__arrow:hover:not(:disabled) {
-	border-color: var(--nido-accent);
-	background: var(--nido-accent-soft);
+.ct-carousel__arrow:hover:not(:disabled) {
+	border-color: var(--ct-accent);
+	background: var(--ct-accent-soft);
 }
 
-.nido-carousel__arrow:disabled {
+.ct-carousel__arrow:disabled {
 	opacity: 0.35;
 	cursor: default;
 }
 
 /* Per-track capability strip below the slide controls. */
-.nido-carousel__also {
+.ct-carousel__also {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
@@ -571,13 +571,13 @@ h6,
 	color: var(--sl-color-gray-2);
 }
 
-.nido-carousel__also-label {
+.ct-carousel__also-label {
 	font-weight: 600;
 	color: var(--sl-color-gray-1);
 	margin-right: 0.15rem;
 }
 
-.nido-carousel__also-list {
+.ct-carousel__also-list {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
@@ -587,7 +587,7 @@ h6,
 	padding: 0;
 }
 
-.nido-carousel__also-list li {
+.ct-carousel__also-list li {
 	margin: 0;
 	padding: 0.15rem 0.55rem;
 	border-radius: 999px;
@@ -600,22 +600,22 @@ h6,
 
 /* Mobile: stack text above phone, center everything, shrink the phone. */
 @media (max-width: 50rem) {
-	.nido-slide {
+	.ct-slide {
 		grid-template-columns: 1fr;
 		gap: 1rem;
 		text-align: center;
 		padding: 0.75rem 0.75rem 0.25rem;
 	}
 
-	.nido-slide__text {
+	.ct-slide__text {
 		align-items: center;
 	}
 
-	.nido-slide__text p {
+	.ct-slide__text p {
 		max-width: 28rem;
 	}
 
-	.nido-slide__phone {
+	.ct-slide__phone {
 		width: 10.5rem;
 		margin-inline: auto;
 	}
@@ -624,48 +624,48 @@ h6,
 /* ------------------------------------------------ release highlight --- */
 
 /* Newly shipped release card: sits below the fold under "What's new". */
-.nido-new {
+.ct-new {
 	display: flex;
 	gap: 1.5rem;
 	align-items: flex-start;
-	background: var(--nido-card);
+	background: var(--ct-card);
 	border: 1px solid var(--sl-color-gray-5);
-	border-inline-start: 3px solid var(--nido-accent);
-	border-radius: var(--nido-card-radius);
-	box-shadow: var(--nido-card-shadow);
+	border-inline-start: 3px solid var(--ct-accent);
+	border-radius: var(--ct-card-radius);
+	box-shadow: var(--ct-card-shadow);
 	padding: 1.35rem 1.6rem;
 	margin: 1rem 0 1.5rem;
 }
 
-.nido-new__body {
+.ct-new__body {
 	display: flex;
 	flex-direction: column;
 	gap: 0.55rem;
 	width: 100%;
 }
 
-.nido-new__top {
+.ct-new__top {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem 0.65rem;
 }
 
-.nido-new__chip {
+.ct-new__chip {
 	align-self: flex-start;
 	font-family: var(--sl-font);
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: var(--nido-accent);
+	color: var(--ct-accent);
 	border: 1px solid currentColor;
 	border-radius: 999px;
 	padding: 0.15rem 0.6rem;
 	white-space: nowrap;
 }
 
-.nido-new h3 {
+.ct-new h3 {
 	margin: 0;
 	font-size: 1.25rem;
 	font-weight: 600;
@@ -673,7 +673,7 @@ h6,
 	color: var(--sl-color-gray-1);
 }
 
-.nido-new p {
+.ct-new p {
 	margin: 0;
 	max-width: 42rem;
 	font-size: 0.96rem;
@@ -681,7 +681,7 @@ h6,
 	color: var(--sl-color-gray-2);
 }
 
-.nido-new__link {
+.ct-new__link {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -690,19 +690,19 @@ h6,
 	font-size: 0.9rem;
 }
 
-.nido-new__link a {
-	color: var(--nido-link);
+.ct-new__link a {
+	color: var(--ct-link);
 	font-weight: 500;
 	text-decoration: none;
 }
 
-.nido-new__link a:hover {
-	color: var(--nido-link-hover);
+.ct-new__link a:hover {
+	color: var(--ct-link-hover);
 	text-decoration: underline;
 }
 
 @media (max-width: 36rem) {
-	.nido-new {
+	.ct-new {
 		flex-direction: column;
 		gap: 1rem;
 	}

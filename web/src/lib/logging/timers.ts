@@ -1,7 +1,7 @@
 export const BREAST_TIMER_STALE_MS = 3 * 60 * 60 * 1000;
 
 /**
- * Minutes a running breast feed timer may go before Nido stops it and logs the
+ * Minutes a running breast feed timer may go before CribTracker stops it and logs the
  * feed on the caregiver's behalf (issue #101). The family can change this, and
  * 0 disables the auto-stop; this is the fallback when no setting is available.
  */
@@ -179,19 +179,19 @@ export function clearBreastTimer(store: KeyValueStore, key: string): void {
 }
 
 export function feedTimerKey(memberId: number | null): string {
-	return `nido.timer.feed.${memberId ?? 0}`;
+	return `cribtracker.timer.feed.${memberId ?? 0}`;
 }
 
 export function pumpTimerKey(memberId: number | null): string {
-	return `nido.timer.pump.${memberId ?? 0}`;
+	return `cribtracker.timer.pump.${memberId ?? 0}`;
 }
 
 export function sleepTimerKey(memberId: number | null): string {
-	return `nido.timer.sleep.${memberId ?? 0}`;
+	return `cribtracker.timer.sleep.${memberId ?? 0}`;
 }
 
 /** Fired on `window` whenever a stored timer starts, stops, or is cleared. */
-export const TIMERS_CHANGED_EVENT = 'nido:timers-changed';
+export const TIMERS_CHANGED_EVENT = 'cribtracker:timers-changed';
 
 export function notifyTimersChanged(): void {
 	if (typeof window === 'undefined') return;

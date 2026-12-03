@@ -4,7 +4,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 
 import { requireAuth, jwtSecret, PUBLIC_AUTH_PATHS, type AuthEnv } from './auth';
-import { getMasterKeyHex } from './db-core';
+import { getDataDir, getMasterKeyHex } from './db-core';
 import { closeAllClients, ensureRegistry } from './namespaces';
 import { log } from './logger';
 import { onError, onNotFound, requestLogger } from './request-log';
@@ -113,9 +113,9 @@ setInternalFetch((req) => Promise.resolve(app.fetch(req)));
 // Root endpoint
 app.get('/', (c) => {
   return c.json({ 
-    message: 'Welcome to the Nido API',
+    message: 'Welcome to the CribTracker API',
     version: '1.0.0',
-    description: 'Self-hosted newborn and infant tracking API'
+    description: 'Self-hosted family and home care tracking API'
   });
 });
 
@@ -144,14 +144,14 @@ if (process.env.NODE_ENV !== 'test') {
     } catch (error) {
       log.error('registry database could not be opened — exiting', {
         event: 'boot_failed',
-        dataDir: process.env.NIDO_DATA_DIR ?? './data',
+        dataDir: getDataDir(),
         err: error,
       });
       process.exit(1);
     }
 
     const server = serve({ fetch: app.fetch, port }, (info) => {
-      logBoot({ port: info.port, dataDir: process.env.NIDO_DATA_DIR ?? './data' });
+      logBoot({ port: info.port, dataDir: getDataDir() });
     });
 
     // The timer is stopped before the database handles it would use, so a sweep

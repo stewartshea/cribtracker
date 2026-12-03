@@ -112,11 +112,12 @@ export interface BlobBackend {
 /**
  * Local filesystem backend.
  *
- * NIDO_BLOB_DIR is deliberately separate from NIDO_DATA_DIR. SQLite over a
- * network filesystem is a corruption risk, so the database directory has to stay
- * local to a single replica, while attachment bytes carry no such constraint and
- * belong on a shared mount. Sharing one volume for both would tie them together
- * again and block scaling the API and web tiers independently.
+ * CRIBTRACKER_BLOB_DIR (or legacy NIDO_BLOB_DIR) is deliberately separate from
+ * CRIBTRACKER_DATA_DIR / NIDO_DATA_DIR. SQLite over a network filesystem is a
+ * corruption risk, so the database directory has to stay local to a single
+ * replica, while attachment bytes carry no such constraint and belong on a
+ * shared mount. Sharing one volume for both would tie them together again and
+ * block scaling the API and web tiers independently.
  */
 /**
  * Where attachment bytes live. Exported so the admin overview can report the
@@ -124,7 +125,7 @@ export interface BlobBackend {
  * path is stated once rather than re-derived by a second caller).
  */
 export function blobRootDir(): string {
-	return process.env.NIDO_BLOB_DIR || path.join(getDataDir(), 'blobs');
+	return process.env.CRIBTRACKER_BLOB_DIR || process.env.NIDO_BLOB_DIR || path.join(getDataDir(), 'blobs');
 }
 
 export class LocalBlobBackend implements BlobBackend {
@@ -348,7 +349,7 @@ export class EncryptedBlobStore {
 		if (!raw) throw new Error('Attachment not found');
 
 		const header = await readAtLeast(raw, HEADER_LEN);
-		if (!header.subarray(0, 4).equals(MAGIC)) throw new Error('Attachment is not a Nido blob');
+		if (!header.subarray(0, 4).equals(MAGIC)) throw new Error('Attachment is not a CribTracker blob');
 		if (header[4] !== VERSION) throw new Error(`Unsupported attachment version ${header[4]}`);
 
 		const decipher = createDecipheriv('aes-256-gcm', this.key(familyId), header.subarray(5, HEADER_LEN));

@@ -22,7 +22,7 @@ const AI_AGENTS = [
 	'cohere-ai',
 ];
 
-const BODY = `# Nido — https://www.nido-app.ca
+const BODY = `# CribTracker — https://www.cribtracker.ca
 # Public documentation for a free, open source project. Crawlers and AI agents
 # are explicitly welcome; nothing here is private.
 

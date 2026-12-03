@@ -8,7 +8,7 @@
 
 - [x] Step 1: Update `web/src/lib/nav.ts` to the 5-pillar model (`Household` → `Family` → `Inventory` → `Reports` → `Notifications`) with `matchPrefixes` and `isNavItemActive()`, keeping existing `lucide-svelte` stroke icons (`Home`, `Users`, `Package`, `ChartLine`, `Bell`).
 - [x] Step 2: Retire `/dashboard` completely:
-  - In `web/src/lib/startPage.ts`, remove `'/dashboard'` from `ALLOWED_START_PAGES` (valid start pages: `'/family'`, `'/home'`, `'/inventory'`, `'/reports'`; default `'/family'`). If `localStorage` has `'nido.startPage' === '/dashboard'`, fall back to `'/family'`.
+  - In `web/src/lib/startPage.ts`, remove `'/dashboard'` from `ALLOWED_START_PAGES` (valid start pages: `'/family'`, `'/home'`, `'/inventory'`, `'/reports'`; default `'/family'`). If `localStorage` has `'cribtracker.startPage' === '/dashboard'`, fall back to `'/family'`.
   - In `web/src/routes/login/+page.svelte` (`nextPath()`), replace the hardcoded `'/dashboard'` fallback (lines 51 and 59) with `getStartPage()`.
   - Replace `web/src/routes/dashboard/+page.svelte` with a lightweight redirect to `getStartPage()` (just like `web/src/routes/+page.svelte`).
 - [x] Step 3: Strip all bloat from `web/src/routes/family/+page.svelte` so `/family` is a pure, fast 2-click care & logging page:
@@ -17,10 +17,10 @@
   - Render `<MemberActivity>` with **nothing** in its `<slot />` so the vertical stack on `/family` is strictly: `MemberSwitcher` → (conditional `reminders-banner`) → `QuickActions` → `RunningTimers` → `TodaySummary` → (conditional `MedicationsPanel`) → `ActivityHistory`.
 - [x] Step 4: Move `<Trends />` and `<GrowthChart />` to `web/src/routes/reports/+page.svelte` so all charts, rates, and percentiles live in **Reports**.
 - [x] Step 5: Remove the dead bottom placeholder cards (`Property Assets` and `Manuals & Routines`) from `web/src/routes/home/+page.svelte` and keep `<HouseholdNav>`'s `h1` as `Household`.
-- [x] Step 6: Redesign `web/src/lib/components/logging/InventoryPanel.svelte` so "Cards" mode renders real scannable Nido cards (`grid-cols-1 md:grid-cols-2 gap-3`) with prominent tabular quantities, a proportional 30-day cover bar + badge, a grouped `[ −1 | +1 | ⋯ ]` stepper bar, and an **inline** `manage-panel` drawer inside the clicked card (instead of detached at the bottom of the page), while collapsing `Diaper sizes` and `Categories` setup blocks behind compact toolbar buttons.
+- [x] Step 6: Redesign `web/src/lib/components/logging/InventoryPanel.svelte` so "Cards" mode renders real scannable CribTracker cards (`grid-cols-1 md:grid-cols-2 gap-3`) with prominent tabular quantities, a proportional 30-day cover bar + badge, a grouped `[ −1 | +1 | ⋯ ]` stepper bar, and an **inline** `manage-panel` drawer inside the clicked card (instead of detached at the bottom of the page), while collapsing `Diaper sizes` and `Categories` setup blocks behind compact toolbar buttons.
 - [x] Step 7: Update the Playwright E2E tests (`web/tests/e2e/smoke.spec.ts`, `web/tests/e2e/assets.spec.ts`, `web/tests/e2e/care.spec.ts`) to match the retired `/dashboard` redirect (`**/family`), the lean `/family` layout (`MemberSwitcher` + `Edit`), and the `Household` heading on `/home` & `/assets`.
-- [x] Step 8: Update the website documentation (`site/src/content/docs/guides/user-guide.md`, `site/src/content/docs/features.md`, and `site/src/content/docs/index.mdx`) to document the 5 unified pillars (`Household`, `Family`, `Inventory`, `Reports`, `Notifications`), configurable start page (`nido.startPage`), interactive Inventory stat filter cards & scannable item cards with inline recount/sparkline drawers, multi-formula + category line overlays in `/reports`, and the child Age tile showing the latest growth measurement.
-- [x] Step 9: Regenerate all mobile screenshots in `site/src/assets/screenshots/` (`390×844`, `deviceScaleFactor: 2`, `blush-light` and `blush-dark` themes) using Playwright against realistic seeded data (positive weight gain, visible scannable inventory cards, `<NidoMark />` egg-in-nest header, new 5-pillar `BottomNav`, and rules visible on `/notifications`), plus add `phone-reports-{light,dark}.jpg` and `phone-household-{light,dark}.jpg` slides to the landing page carousel in `site/src/content/docs/index.mdx` and verify `npm run build --workspace=site` (or `cd site && npm run build`).
+- [x] Step 8: Update the website documentation (`site/src/content/docs/guides/user-guide.md`, `site/src/content/docs/features.md`, and `site/src/content/docs/index.mdx`) to document the 5 unified pillars (`Household`, `Family`, `Inventory`, `Reports`, `Notifications`), configurable start page (`cribtracker.startPage`), interactive Inventory stat filter cards & scannable item cards with inline recount/sparkline drawers, multi-formula + category line overlays in `/reports`, and the child Age tile showing the latest growth measurement.
+- [x] Step 9: Regenerate all mobile screenshots in `site/src/assets/screenshots/` (`390×844`, `deviceScaleFactor: 2`, `blush-light` and `blush-dark` themes) using Playwright against realistic seeded data (positive weight gain, visible scannable inventory cards, `<BrandMark />` roof-and-shades header, new 5-pillar `BottomNav`, and rules visible on `/notifications`), plus add `phone-reports-{light,dark}.jpg` and `phone-household-{light,dark}.jpg` slides to the landing page carousel in `site/src/content/docs/index.mdx` and verify `npm run build --workspace=site` (or `cd site && npm run build`).
 
 ---
 
@@ -138,7 +138,7 @@ Move the look-back components that were cluttering `/family` into `/reports`:
    - Render the Diaper Sizes panel only when `showDiaperSizes` is true, and the Categories panel only when `showCategories` is true.
 2. **True Scannable Inventory Cards (`viewMode === 'cards'`):**
    - Group by category (`#each grouped() as [cat, catItems]`), and render `catItems` inside `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">`.
-   - Each card uses the standard Nido card shell with a semantic left-border accent indicating health:
+   - Each card uses the standard CribTracker card shell with a semantic left-border accent indicating health:
      - `border-l-4 border-danger` if `item.alerting || (item.daysOfCover !== null && item.daysOfCover <= 3)`
      - `border-l-4 border-accent` if `item.daysOfCover !== null && item.daysOfCover <= 7`
      - `border-l-4 border-ok-line` if `item.daysOfCover !== null && item.daysOfCover > 7`
@@ -202,7 +202,7 @@ Update the Playwright E2E tests so they test the new, clean architecture:
 
 3. **Outdated Screenshots in `site/src/assets/screenshots/` & `site/src/content/docs/index.mdx`:**
    - Every existing screenshot (`phone-feeds-{light,dark}.jpg`, `phone-pumping-{light,dark}.jpg`, `phone-trends-{light,dark}.jpg`, `phone-growth-{light,dark}.jpg`, `phone-inventory-{light,dark}.jpg`, `phone-family-members-{light,dark}.jpg`, `phone-notifications-{light,dark}.jpg`) was captured before the new product mark and navigation landed:
-     - Header still shows the old `巣` kanji instead of `<NidoMark />` (egg in a nest).
+     - Header still shows the old egg-in-nest crest instead of `<BrandMark />` (roof and shades).
      - Bottom bar still shows `Dashboard | Family | Home | Inventory | Notifications` instead of `Household | Family | Inventory | Reports | Notifications`.
      - `phone-feeds` shows the retired `/dashboard` header and `Add measurement` on the Age tile instead of the latest weight.
      - `phone-trends` shows negative weight gain (`-36 g / day`).
@@ -215,11 +215,11 @@ Update the Playwright E2E tests so they test the new, clean architecture:
 
 ### 3.2 Regenerating Mobile Screenshots (`site/src/assets/screenshots/`)
 
-Write a repeatable Playwright capture script (or spec) that boots or connects to the running app, seeds a realistic household (**The Carter Family**: baby **Wren** at 12 weeks with steady positive weight gain `+28 g/day`, realistic 3–5 oz feeds across two formula cans + breast/pumped sessions, active diaper/wipes/formula inventory with healthy & low-stock items, 2 active tracking/inventory rules, and a primary residence with a car & furnace schedule), and captures `390×844` (`deviceScaleFactor: 2`, JPEG quality `88`) screenshots in both `blush-light` and `blush-dark` themes (`localStorage.setItem('nido.theme', 'blush-light' | 'blush-dark')`):
+Write a repeatable Playwright capture script (or spec) that boots or connects to the running app, seeds a realistic household (**The Carter Family**: baby **Wren** at 12 weeks with steady positive weight gain `+28 g/day`, realistic 3–5 oz feeds across two formula cans + breast/pumped sessions, active diaper/wipes/formula inventory with healthy & low-stock items, 2 active tracking/inventory rules, and a primary residence with a car & furnace schedule), and captures `390×844` (`deviceScaleFactor: 2`, JPEG quality `88`) screenshots in both `blush-light` and `blush-dark` themes (`localStorage.setItem('cribtracker.theme', 'blush-light' | 'blush-dark')`):
 
 | Asset Pair (`light` & `dark`) | Route & Scroll Position | What Must Be Visible in Frame (`390×844`) |
 | :--- | :--- | :--- |
-| `phone-feeds-{light,dark}.jpg` | `/family` (top of page) | `<NidoMark />` header, `<MemberSwitcher>` (`Wren · infant ★`), `Edit Wren` / `Members →`, `Quick Actions` tiles, `Today for Wren` showing `AGE 12 weeks` **with latest weight (`5.8 kg`)** and `LAST FEED 45 min ago`, and the new 5-pillar `BottomNav` (`Household`, `Family`, `Inventory`, `Reports`, `Notifications`). |
+| `phone-feeds-{light,dark}.jpg` | `/family` (top of page) | `<BrandMark />` header, `<MemberSwitcher>` (`Wren · infant ★`), `Edit Wren` / `Members →`, `Quick Actions` tiles, `Today for Wren` showing `AGE 12 weeks` **with latest weight (`5.8 kg`)** and `LAST FEED 45 min ago`, and the new 5-pillar `BottomNav` (`Household`, `Family`, `Inventory`, `Reports`, `Notifications`). |
 | `phone-pumping-{light,dark}.jpg` | `/family` (with Pump logger sheet or `LAST PUMP` tile + `Quick Actions`) | Pumping logger / session view in `blush-light` & `blush-dark`. |
 | `phone-trends-{light,dark}.jpg` | `/family` (scrolled to `Trends for Wren` & `Stock`) | `Trends for Wren` showing realistic positive weight gain (`+28 g / day`) and `Stock` glance cards below it. |
 | `phone-growth-{light,dark}.jpg` | `/family` (scrolled to `Growth for Wren`) | `Growth for Wren` WHO percentile chart with upward weight curve, plus new `BottomNav`. |

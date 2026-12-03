@@ -9,7 +9,7 @@ import {
 	renderUpcomingAppointmentsEmail,
 } from './mail-templates';
 
-const URL = 'https://nido.test/join?family=abc&token=xyz';
+const URL = 'https://cribtracker.test/join?family=abc&token=xyz';
 
 describe('mail templates', () => {
 	it('renders every template with subject, text and html parts', () => {
@@ -31,7 +31,7 @@ describe('mail templates', () => {
 	it('keeps the action link in both the text and html parts', () => {
 		for (const mail of [renderVerifyEmail({ url: URL }), renderPasswordResetEmail({ url: URL })]) {
 			expect(mail.text).toContain(URL);
-			expect(mail.html).toContain('href="https://nido.test/join?family=abc&amp;token=xyz"');
+			expect(mail.html).toContain('href="https://cribtracker.test/join?family=abc&amp;token=xyz"');
 		}
 	});
 
@@ -52,8 +52,8 @@ describe('mail templates', () => {
 	});
 
 	it('escapes a url containing ampersands instead of breaking the markup', () => {
-		const mail = renderVerifyEmail({ url: 'https://nido.test/?verify=a&b=c' });
-		expect(mail.html).toContain('https://nido.test/?verify=a&amp;b=c');
+		const mail = renderVerifyEmail({ url: 'https://cribtracker.test/?verify=a&b=c' });
+		expect(mail.html).toContain('https://cribtracker.test/?verify=a&amp;b=c');
 	});
 
 	it('names the inviting account and family in the invite subject', () => {
@@ -71,6 +71,18 @@ describe('mail templates', () => {
 	it('never leaks a raw interpolation into the html without escaping', () => {
 		const mail = renderFamilyInviteEmail({ familyName: 'a&b<c>"d"', url: URL });
 		expect(mail.html).toContain('a&amp;b&lt;c&gt;&quot;d&quot;');
+	});
+
+	it('carries CribTracker branding in the wordmark, footer and subjects', () => {
+		expect(renderVerifyEmail({ url: URL }).subject).toContain('CribTracker');
+		expect(renderPasswordResetEmail({ url: URL }).subject).toContain('CribTracker');
+		expect(renderSmtpTestEmail({ to: 'ada@example.com' }).subject).toContain('CribTracker');
+		expect(renderAccountDeletedEmail({}).subject).toContain('CribTracker');
+
+		const html = renderVerifyEmail({ url: URL }).html;
+		expect(html).toContain('>CribTracker</p>');
+		expect(html).toContain('Sent by CribTracker');
+		expect(html).not.toContain('Nido');
 	});
 });
 
@@ -92,7 +104,7 @@ describe('upcoming email', () => {
 	it('keeps the link in both parts', () => {
 		const mail = renderUpcomingAppointmentsEmail({ appointments: [line], appointmentsUrl: URL });
 		expect(mail.text).toContain(URL);
-		expect(mail.html).toContain('href="https://nido.test/join?family=abc&amp;token=xyz"');
+		expect(mail.html).toContain('href="https://cribtracker.test/join?family=abc&amp;token=xyz"');
 	});
 
 	// An appointment title is free text a caregiver typed, and it is interpolated

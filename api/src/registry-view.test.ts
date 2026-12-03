@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import app from './server';
 import { getRegistryClient } from './namespaces';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 
 interface Account { email: string; token: string; userId: string }
 

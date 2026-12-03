@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import app from './server';
 import { ensureRegistry, getFamilyClient } from './namespaces';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function postJson(path: string, body: unknown) {

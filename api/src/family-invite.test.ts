@@ -5,7 +5,7 @@ import app from './server';
 import { ensureRegistry, getFamilyClient } from './namespaces';
 import { NAMESPACE_HOUSEHOLD_ID } from './db-core';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 const TS = '2026-01-01T00:00:00.000Z';
 
 interface Account {

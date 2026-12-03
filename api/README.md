@@ -1,6 +1,6 @@
-# Nido API Service
+# CribTracker API Service
 
-Backend service for the Nido app built with TypeScript and Hono.
+Backend service for the CribTracker app built with TypeScript and Hono.
 
 ## Getting Started
 
@@ -20,9 +20,9 @@ SQLite file. Create a `.env` file in the repository root:
 # Keys every per-family database (HKDF-SHA256). Generate with: openssl rand -hex 32
 # Unset in development only: the API logs a loud warning and falls back to a
 # hardcoded key that is public in this repo.
-NIDO_MASTER_KEY=""
+CRIBTRACKER_MASTER_KEY=""
 # Where registry.db, db/<familyId>.db and blobs/ live
-NIDO_DATA_DIR="./data"
+CRIBTRACKER_DATA_DIR="./data"
 JWT_SECRET="your-super-secret-jwt-key"
 # Log verbosity: debug | info | warn | error | silent (default info).
 # `debug` is very noisy and meant for chasing a single request.

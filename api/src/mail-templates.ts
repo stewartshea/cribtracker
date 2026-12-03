@@ -88,7 +88,7 @@ function layout(opts: {
 				<tr><td style="height:6px;line-height:6px;font-size:0;background:${BRAND.gold};">&nbsp;</td></tr>
 				<tr><td style="padding:32px 32px 0 32px;">
 					<p style="margin:0 0 20px 0;font:600 13px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
-					letter-spacing:0.14em;text-transform:uppercase;color:${BRAND.gold};">Nido</p>
+					letter-spacing:0.14em;text-transform:uppercase;color:${BRAND.gold};">CribTracker</p>
 					<h1 style="margin:0 0 12px 0;font:600 24px/1.3 Georgia,'Times New Roman',serif;color:${BRAND.ink};">${esc(opts.heading)}</h1>
 					<p style="margin:0;font:400 15px/1.65 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:${BRAND.ink};">${esc(opts.intro)}</p>
 					${list}
@@ -101,7 +101,7 @@ function layout(opts: {
 				</td></tr>
 			</table>
 			<p style="margin:16px 0 0 0;font:400 12px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:${BRAND.muted};">
-				Sent by Nido &middot; if this wasn't you, no action is needed.
+				Sent by CribTracker &middot; if this wasn't you, no action is needed.
 			</p>
 		</td></tr>
 	</table>
@@ -115,19 +115,19 @@ function greeting(name?: string | null): string {
 
 export function renderVerifyEmail(opts: { firstName?: string | null; url: string }): RenderedEmail {
 	return {
-		subject: 'Verify your Nido email',
+		subject: 'Verify your CribTracker email',
 		text: [
 			greeting(opts.firstName),
 			'',
-			'Confirm your Nido account by opening the link below (valid 24 hours):',
+			'Confirm your CribTracker account by opening the link below (valid 24 hours):',
 			opts.url,
 			'',
 			'If you did not create this account, you can ignore this email.',
 		].join('\n'),
 		html: layout({
-			preheader: 'Confirm your email address to finish setting up Nido.',
+			preheader: 'Confirm your email address to finish setting up CribTracker.',
 			heading: 'Confirm your email',
-			intro: `${greeting(opts.firstName)} confirm your email address to finish setting up your Nido account. This link is valid for 24 hours.`,
+			intro: `${greeting(opts.firstName)} confirm your email address to finish setting up your CribTracker account. This link is valid for 24 hours.`,
 			cta: { label: 'Verify my email', url: opts.url },
 			footnote: 'If you did not create this account, you can ignore this email.',
 			closing: 'Talk soon,',
@@ -137,19 +137,19 @@ export function renderVerifyEmail(opts: { firstName?: string | null; url: string
 
 export function renderPasswordResetEmail(opts: { firstName?: string | null; url: string }): RenderedEmail {
 	return {
-		subject: 'Reset your Nido password',
+		subject: 'Reset your CribTracker password',
 		text: [
 			greeting(opts.firstName),
 			'',
-			'Reset your Nido password by opening the link below:',
+			'Reset your CribTracker password by opening the link below:',
 			opts.url,
 			'',
 			'If you did not request a password reset, you can ignore this email — your password stays as it is.',
 		].join('\n'),
 		html: layout({
-			preheader: 'A password reset was requested for your Nido account.',
+			preheader: 'A password reset was requested for your CribTracker account.',
 			heading: 'Reset your password',
-			intro: `${greeting(opts.firstName)} someone requested a password reset for your Nido account. Use the button below to choose a new one.`,
+			intro: `${greeting(opts.firstName)} someone requested a password reset for your CribTracker account. Use the button below to choose a new one.`,
 			cta: { label: 'Reset my password', url: opts.url },
 			footnote: 'If you did not request this, ignore this email — your password stays as it is.',
 			closing: 'Talk soon,',
@@ -164,25 +164,25 @@ export function renderFamilyInviteEmail(opts: {
 }): RenderedEmail {
 	const from = String(opts.inviterName ?? '').trim() || 'Someone';
 	return {
-		subject: `${from} invited you to join ${opts.familyName} on Nido`,
+		subject: `${from} invited you to join ${opts.familyName} on CribTracker`,
 		text: [
 			greeting(null),
 			'',
-			`${from} invited you to join "${opts.familyName}" on Nido, so you can help track feeding, sleep, and everything else that matters.`,
+			`${from} invited you to join "${opts.familyName}" on CribTracker, so you can help track feeding, sleep, and everything else that matters.`,
 			'',
 			'Accept the invitation by opening the link below:',
 			opts.url,
 			'',
-			"You'll need to be signed in to Nido with the email address this invitation was sent to.",
+			"You'll need to be signed in to CribTracker with the email address this invitation was sent to.",
 			'',
 			'If you were not expecting this, you can ignore this email.',
 		].join('\n'),
 		html: layout({
-			preheader: `${from} invited you to join ${opts.familyName} on Nido.`,
+			preheader: `${from} invited you to join ${opts.familyName} on CribTracker.`,
 			heading: `Join ${opts.familyName}`,
-			intro: `${from} invited you to join “${opts.familyName}” on Nido, so you can help track feeding, sleep, and everything else that matters.`,
+			intro: `${from} invited you to join “${opts.familyName}” on CribTracker, so you can help track feeding, sleep, and everything else that matters.`,
 			cta: { label: 'Accept invitation', url: opts.url },
-			footnote: `You'll need to be signed in to Nido with the email address this invitation was sent to. If you were not expecting this, you can ignore this email.`,
+			footnote: `You'll need to be signed in to CribTracker with the email address this invitation was sent to. If you were not expecting this, you can ignore this email.`,
 			closing: 'Talk soon,',
 		}),
 	};
@@ -190,16 +190,16 @@ export function renderFamilyInviteEmail(opts: {
 
 export function renderSmtpTestEmail(opts: { to: string }): RenderedEmail {
 	return {
-		subject: 'Nido — SMTP test',
+		subject: 'CribTracker — SMTP test',
 		text: [
-			'This is a test email from Nido.',
+			'This is a test email from CribTracker.',
 			'',
 			`SMTP is configured correctly. Delivered to ${opts.to}.`,
 		].join('\n'),
 		html: layout({
-			preheader: 'Your Nido outbound email settings are working.',
+			preheader: 'Your CribTracker outbound email settings are working.',
 			heading: 'Email is working',
-			intro: 'This is a test message from Nido, sent to confirm your outbound email settings are configured correctly.',
+			intro: 'This is a test message from CribTracker, sent to confirm your outbound email settings are configured correctly.',
 			footnote: `Delivered to ${opts.to}. You can close this message — nothing else to do.`,
 			closing: 'Talk soon,',
 		}),
@@ -211,19 +211,19 @@ export function renderAccountDeletedEmail(opts: { firstName?: string | null; fam
 		? 'this account was the owner of its family, so the family and all records that belonged to it were deleted as well'
 		: 'this account was removed from its family; the family keeps its member profiles and tracked records';
 	return {
-		subject: 'Your Nido account has been deleted',
+		subject: 'Your CribTracker account has been deleted',
 		text: [
 			greeting(opts.firstName),
 			'',
-			`Your Nido account has been deleted. Because ${whatHappened}.`,
+			`Your CribTracker account has been deleted. Because ${whatHappened}.`,
 			'',
-			'This cannot be undone. If you did not do this, contact whoever runs this Nido instance immediately.',
+			'This cannot be undone. If you did not do this, contact whoever runs this CribTracker instance immediately.',
 		].join('\n'),
 		html: layout({
-			preheader: 'Your Nido account has been deleted.',
+			preheader: 'Your CribTracker account has been deleted.',
 			heading: 'Account deleted',
-			intro: `Your Nido account has been deleted. Because ${whatHappened}.`,
-			footnote: 'This cannot be undone. If you did not do this, contact whoever runs this Nido instance immediately.',
+			intro: `Your CribTracker account has been deleted. Because ${whatHappened}.`,
+			footnote: 'This cannot be undone. If you did not do this, contact whoever runs this CribTracker instance immediately.',
 			closing: 'Take care,',
 		}),
 	};
@@ -266,7 +266,7 @@ export function renderInventoryAlertsEmail(opts: {
 
 	const n = opts.alerts.length;
 	return {
-		subject: `Nido — ${n} inventory ${n === 1 ? 'item needs' : 'items need'} a look`,
+		subject: `CribTracker — ${n} inventory ${n === 1 ? 'item needs' : 'items need'} a look`,
 		text: [
 			`Hi${opts.firstName ? ' ' + opts.firstName : ''},`,
 			'',
@@ -348,7 +348,7 @@ export function renderUpcomingAppointmentsEmail(opts: {
 	const soonest = opts.appointments[0];
 
 	return {
-		subject: `Nido — ${n} thing${n === 1 ? '' : 's'} coming up`,
+		subject: `CribTracker — ${n} thing${n === 1 ? '' : 's'} coming up`,
 		text: [
 			`Hi${opts.firstName ? ' ' + opts.firstName : ''},`,
 			'',

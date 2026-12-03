@@ -44,8 +44,8 @@ before it touches the filesystem or a SQL string. Never interpolate a raw
 
 ## Key derivation
 
-`NIDO_MASTER_KEY` is a single instance-wide secret. Every database is keyed by
-HKDF-SHA256 of it:
+`CRIBTRACKER_MASTER_KEY` is a single instance-wide secret. Every database is
+keyed by HKDF-SHA256 of it:
 
 | Database | Salt | Info |
 | --- | --- | --- |
@@ -82,10 +82,12 @@ registry. Blob contents live as files under `blobs/`, outside the database.
 ## Client-side
 
 Feed, pump, and sleep writes that might fail offline are queued in
-`localStorage` under `nido.outbox`, capped at the most recent 200 entries. The
-queue flushes when the **Family** page mounts and every 60 seconds while it is
-open; other categories fail fast rather than queueing. That is what lets you
-log a 3am feed in a basement and watch it sync later.
+`localStorage` under `cribtracker.outbox`, capped at the most recent 200 entries.
+The queue flushes when the **Family** page mounts and every 60 seconds while it
+is open; other categories fail fast rather than queueing. That is what lets you
+log a 3am feed in a basement and watch it sync later. (The one-time boot
+migration copies any existing `nido.*` keys across, so a queued write from before
+the rebrand is not lost.)
 
 ## Growth tracking
 
@@ -95,8 +97,8 @@ population-based, extended to 2–20 years), producing percentile rankings and
 growth velocity. The full design is in `docs/growth-tracking-spec.md` in the
 repository.
 
-Nido is a record-keeping and charting tool. It is not a medical device, does
-not diagnose, and is not a substitute for a paediatrician.
+CribTracker is a record-keeping and charting tool. It is not a medical device,
+does not diagnose, and is not a substitute for a paediatrician.
 
 ## Notifications
 

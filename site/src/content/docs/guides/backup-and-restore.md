@@ -1,12 +1,12 @@
 ---
 title: Backup & restore
-description: Back up the Nido data volume and the master key, and restore from either.
+description: Back up the CribTracker data volume and the master key, and restore from either.
 ---
 
-A Nido backup is **two things**, and they are useless apart:
+A CribTracker backup is **two things**, and they are useless apart:
 
 1. The data volume — `registry.db`, `db/<familyId>.db`, `blobs/`
-2. The `NIDO_MASTER_KEY` that keys it
+2. The `CRIBTRACKER_MASTER_KEY` that keys it
 
 The volume alone is ciphertext. The key alone is nothing. A backup of one
 without the other is not a backup.
@@ -14,15 +14,18 @@ without the other is not a backup.
 ## 1. Back up the master key
 
 ```bash
-grep NIDO_MASTER_KEY /path/to/nido/.env
+grep CRIBTRACKER_MASTER_KEY /path/to/nido/.env
 ```
 
 Copy that value into a password manager, or somewhere with its own backup. Get
 it out of the server now, while you are still reading.
 
+`CRIBTRACKER_MASTER_KEY` is the current name; an older install may still call it
+`NIDO_MASTER_KEY`, and the server accepts either.
+
 :::danger[This key cannot be rotated]
 Every family database is keyed by an HKDF-SHA256 subkey derived from
-`NIDO_MASTER_KEY`, with the family id as salt. Change the key and every
+`CRIBTRACKER_MASTER_KEY`, with the family id as salt. Change the key and every
 existing database becomes undecryptable — immediately, silently, with no
 migration path and no error. Only a matching key *and* a matching data volume
 will ever open them again.
@@ -41,7 +44,7 @@ you used a named volume or a host bind mount.
 docker run --rm \
   -v nido-data:/data:ro \
   -v "$PWD":/backup \
-  alpine tar czf /backup/nido-data-$(date +%F).tgz -C /data .
+  alpine tar czf /backup/cribtracker-data-$(date +%F).tgz -C /data .
 ```
 
 The `:ro` read-only mount is deliberate — a backup tool should not be able to
@@ -50,20 +53,20 @@ write to the thing it is copying.
 ### Bind mount (development stack, `./data`)
 
 ```bash
-tar czf ~/nido-data-$(date +%F).tgz -C ./data .
+tar czf ~/cribtracker-data-$(date +%F).tgz -C ./data .
 ```
 
 ### Kubernetes
 
 ```bash
-kubectl -n nido exec deploy/nido -- tar czf - -C /data . > nido-data-$(date +%F).tgz
+kubectl -n nido exec deploy/nido -- tar czf - -C /data . > cribtracker-data-$(date +%F).tgz
 ```
 
 ## 3. Back up blobs
 
 Photos live in the same volume under `/data/blobs`, so the volume archive
 already contains them. Know this, because it means blobs are usually the bulk
-of the backup — a few years of daily blobs will dwarf every database Nido
+of the backup — a few years of daily blobs will dwarf every database CribTracker
 writes.
 
 ## Automate it
@@ -74,23 +77,23 @@ cannot reach.**
 
 ```bash
 #!/usr/bin/env bash
-# /opt/nido/backup.sh — run daily from cron
+# /opt/cribtracker/backup.sh — run daily from cron
 set -euo pipefail
-DEST="${NIDO_BACKUP_DIR:-/var/backups/nido}"
+DEST="${CRIBTRACKER_BACKUP_DIR:-/var/backups/cribtracker}"
 STAMP="$(date +%F)"
 mkdir -p "$DEST"
 
 docker run --rm \
   -v nido-data:/data:ro \
   -v "$DEST":/backup \
-  alpine tar czf "/backup/nido-data-$STAMP.tgz" -C /data .
+  alpine tar czf "/backup/cribtracker-data-$STAMP.tgz" -C /data .
 
 # prune anything older than 30 days
-find "$DEST" -name 'nido-data-*.tgz' -mtime +30 -delete
+find "$DEST" -name 'cribtracker-data-*.tgz' -mtime +30 -delete
 ```
 
 ```text
-17 4 * * * /opt/nido/backup.sh
+17 4 * * * /opt/cribtracker/backup.sh
 ```
 
 :::tip[Test the restore]
@@ -109,20 +112,20 @@ docker compose down
 docker run --rm \
   -v nido-data:/data \
   -v "$PWD":/backup \
-  alpine sh -c 'rm -rf /data/* && tar xzf /backup/nido-data-2026-01-14.tgz -C /data'
+  alpine sh -c 'rm -rf /data/* && tar xzf /backup/cribtracker-data-2026-01-14.tgz -C /data'
 
 docker compose up -d
 ```
 
 ### The right key
 
-The API must be started with the same `NIDO_MASTER_KEY` that the backup was
+The API must be started with the same `CRIBTRACKER_MASTER_KEY` that the backup was
 taken under. Put it in `.env` **before** `docker compose up -d`, or every
 family database will fail to open.
 
 ```bash
 # sanity check the key format before starting: 64 hex characters
-grep -E '^NIDO_MASTER_KEY=[0-9a-f]{64}$' .env
+grep -E '^CRIBTRACKER_MASTER_KEY=[0-9a-f]{64}$' .env
 ```
 
 ## Export a single family

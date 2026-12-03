@@ -32,7 +32,7 @@
 		? JSON.stringify(
 				{
 					mcpServers: {
-						nido: {
+						cribtracker: {
 							type: 'http',
 							url: mcpUrl,
 							headers: { Authorization: `Bearer ${freshToken}` },
@@ -125,8 +125,8 @@
 		<h3 class="text-lg font-display font-semibold">Agent access</h3>
 	</div>
 	<p class="text-sm text-ink-soft mb-4">
-		Connect an AI agent to this family through Nido's MCP server. An agent can read your family's data
-		and log against it, using the same validated routes the app uses. Nido runs no model itself — the
+		Connect an AI agent to this family through CribTracker's MCP server. An agent can read your family's data
+		and log against it, using the same validated routes the app uses. CribTracker runs no model itself — the
 		agent is a client you run.
 	</p>
 

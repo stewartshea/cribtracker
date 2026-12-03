@@ -31,7 +31,7 @@ const JWT_SECRET = 'nido-test-secret';
 // developer data. Dirs from previous runs (a crashed job, a killed local
 // run) are wiped first so the OS tmpdir does not accumulate encrypted
 // family files.
-const DATA_DIR_PREFIX = 'nido-e2e-';
+const DATA_DIR_PREFIX = 'cribtracker-e2e-';
 for (const stale of readdirSync(os.tmpdir()).filter((name) => name.startsWith(DATA_DIR_PREFIX))) {
 	rmSync(path.join(os.tmpdir(), stale), { recursive: true, force: true });
 }

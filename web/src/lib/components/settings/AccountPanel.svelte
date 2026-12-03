@@ -83,7 +83,7 @@
 	</div>
 	<div class="border-t border-line-soft pt-4 mb-6">
 		<h4 class="font-display font-semibold mb-2">Default start page</h4>
-		<p class="text-xs text-ink-soft mb-3">Which page Nido opens to on sign in, when clicking the logo, or visiting the root URL.</p>
+		<p class="text-xs text-ink-soft mb-3">Which page CribTracker opens to on sign in, when clicking the logo, or visiting the root URL.</p>
 		<div class="max-w-sm">
 			<select
 				class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink text-sm"

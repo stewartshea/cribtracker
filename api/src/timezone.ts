@@ -2,7 +2,7 @@
 //
 // The family's wall clock, in one place.
 //
-// Every timestamp Nido stores is an absolute instant in UTC. Nothing about the
+// Every timestamp CribTracker stores is an absolute instant in UTC. Nothing about the
 // storage changes here: a timezone preference is a *display* concern, and it is
 // answered wherever a moment is turned into words for a person. Appointments are
 // the case that forces the question — "Thursday 9:30" is a wall-clock promise,
@@ -11,7 +11,7 @@
 //
 // The value is kept on family_settings rather than per user. A household shares
 // one clock the way it shares one calendar, and members of the same family
-// routinely open the same Nido from different devices (the phone in a coat
+// routinely open the same CribTracker from different devices (the phone in a coat
 // pocket, the laptop at work) that may sit in different zones. One setting the
 // family can agree on beats two accounts disagreeing about when a feed happened.
 

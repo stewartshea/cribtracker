@@ -4,7 +4,7 @@ import { ensureRegistry, getFamilyClient } from '../namespaces';
 import { TEST_FAMILY_ID, TEST_EMAIL } from './seed-test-data';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'nido-test-secret';
+const JWT_SECRET = process.env.JWT_SECRET ?? 'cribtracker-test-secret';
 
 async function validateSeed() {
   console.log('🔍 Validating test environment...');

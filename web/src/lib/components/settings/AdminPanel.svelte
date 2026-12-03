@@ -435,7 +435,7 @@
 				</div>
 				<div class="col-span-2">
 					<label for="smtp-from" class="block text-sm font-medium text-ink-soft mb-1">From address</label>
-					<input id="smtp-from" type="email" bind:value={smtpFrom} placeholder="Nido <nido@example.com>" class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink" />
+					<input id="smtp-from" type="email" bind:value={smtpFrom} placeholder="CribTracker <cribtracker@example.com>" class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink" />
 				</div>
 			</div>
 		</div>

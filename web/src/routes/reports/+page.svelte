@@ -105,7 +105,7 @@
 			}
 			const res = await familiesAPI.list();
 			const families = res.data.families ?? [];
-			const familyId = localStorage.getItem('nido.defaultFamily') ?? families[0]?.familyId;
+			const familyId = localStorage.getItem('cribtracker.defaultFamily') ?? families[0]?.familyId;
 			if (familyId) {
 				const membersRes = await familiesAPI.members(familyId);
 				members = (membersRes.data.members ?? [])
@@ -222,7 +222,7 @@
 	}
 </script>
 
-<svelte:head><title>Reports · Nido</title></svelte:head>
+<svelte:head><title>Reports · CribTracker</title></svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-4 md:py-6">
 	<div class="mb-4">

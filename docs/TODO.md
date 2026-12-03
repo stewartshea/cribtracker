@@ -25,7 +25,7 @@ token via the request context, never from a client header.
 
 **Fixed:** `JWT_SECRET` no longer falls back to a well-known development secret.
 It is now required and the process throws at boot if it is unset, resolved in
-`server.ts` before the port binds. `NIDO_MASTER_KEY` was hardened the same way
+`server.ts` before the port binds. `CRIBTRACKER_MASTER_KEY` was hardened the same way
 (it previously fell back to a public literal). Both compose files now use
 `${VAR:?message}` so a missing value fails at `docker compose up` rather than at
 container start.

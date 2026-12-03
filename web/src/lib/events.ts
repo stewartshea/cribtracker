@@ -3,4 +3,4 @@
 // moment a mutation lands (commit 7001cdc). Listeners: notificationCount and
 // the reminders store. There is no announce helper — the
 // interceptor dispatches the Event directly.
-export const DATA_CHANGED = 'nido:data-changed';
+export const DATA_CHANGED = 'cribtracker:data-changed';

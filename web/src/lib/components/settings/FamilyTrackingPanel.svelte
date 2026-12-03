@@ -80,7 +80,7 @@
 	}
 
 	/**
-	 * How long a running breast timer may go before Nido stops it and logs the
+	 * How long a running breast timer may go before CribTracker stops it and logs the
 	 * feed. Kept in the same "Feeding" section as feed grouping because both are
 	 * answers about how a feed is recorded. 0 is the explicit "Off" choice.
 	 */
@@ -700,7 +700,7 @@
 		<div class="border-t border-line-soft pt-4">
 			<h4 class="font-display font-semibold text-sm mb-1">Digest email</h4>
 			<p class="text-sm text-ink-soft mb-3">
-				How often Nido emails this family when something needs attention. Rules are still evaluated
+				How often CribTracker emails this family when something needs attention. Rules are still evaluated
 				every sweep — this only sets how often they can reach an inbox. Nothing firing means no email.
 			</p>
 			<label for="digest-frequency" class="block text-sm font-medium text-ink-soft mb-1">How often</label>

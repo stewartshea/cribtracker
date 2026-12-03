@@ -1,7 +1,7 @@
 // feed-estimate.ts
 //
 // The one rule behind "about how much is my baby eating?": a breast feed is not
-// weighed, so when the family has told Nido its usual amount we can stand that
+// weighed, so when the family has told CribTracker its usual amount we can stand that
 // number in for a feed that was logged without one. This is deliberately a pure
 // function over a single row, separate from any route, because the rule is
 // easy to get subtly wrong and worth pinning by unit tests.

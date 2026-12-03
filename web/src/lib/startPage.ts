@@ -10,7 +10,7 @@ export const ALLOWED_START_PAGES: { path: StartPagePath; label: string }[] = [
 	{ path: '/reports', label: 'Reports' },
 ];
 
-const STORAGE_KEY = 'nido.startPage';
+const STORAGE_KEY = 'cribtracker.startPage';
 export const DEFAULT_START_PAGE: StartPagePath = '/family';
 
 export function isStartPagePath(path: string): path is StartPagePath {

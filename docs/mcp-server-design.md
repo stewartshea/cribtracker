@@ -1,24 +1,24 @@
-# Nido MCP server — design
+# CribTracker MCP server — design
 
 Status: draft for review (issue [#83](https://github.com/stewartshea/nido/issues/83))
 Scope: v1 (embedded, token-authenticated, tools + one resource)
 
 ## Summary
 
-Nido exposes its own operations as **MCP (Model Context Protocol) tools** so a
+CribTracker exposes its own operations as **MCP (Model Context Protocol) tools** so a
 user's agent can read a family's data and log against it through the same
-validated routes the web app uses. Nido runs no model and generates no summary:
+validated routes the web app uses. CribTracker runs no model and generates no summary:
 it is the tool server. The agent is the user's client, running wherever they
 already run it.
 
 The payoff is reports and answers — "how much did the baby sleep this week?",
-"what's due on the car?", "log three feeds at 40 mL each" — without Nido ever
+"what's due on the car?", "log three feeds at 40 mL each" — without CribTracker ever
 learning what an LLM is.
 
 ## What this is, and isn't
 
 - **Is**: an MCP endpoint (`POST /mcp`) mounted in the existing `api` container,
-  plus a tool catalog that wraps routes and read models Nido already has.
+  plus a tool catalog that wraps routes and read models CribTracker already has.
 - **Isn't**: a model call, a summary generator, or anything that runs when no
   agent is attached. With no agent, nothing changes.
 - **Doesn't**: add a new way into family data. Every tool resolves a token to one
@@ -31,7 +31,7 @@ learning what an LLM is.
 ```
 agent (Claude Desktop / Cursor / custom)
         │  Streamable HTTP, JSON-RPC 2.0
-        │  Authorization: Bearer nido_mcp_…
+        │  Authorization: Bearer cribtracker_mcp_…
         ▼
   POST /mcp  ── embedded in api (Hono)
         │  1. hash token → look up familyId in registry.db (mcp_tokens)
@@ -79,7 +79,7 @@ One page, one button, one opaque token. No OAuth, no scopes, no flows.
 
 1. **Settings → Agent access** lists the family's tokens and a **Generate
    token** button.
-2. Pressing it mints `nido_mcp_` + base64url of 32 `crypto.randomBytes` and
+2. Pressing it mints `cribtracker_mcp_` + base64url of 32 `crypto.randomBytes` and
    shows it **once**.
 3. The registry stores a **SHA-256 hash** with a label, `family_id`,
    `created_by_user_id`, `created_at`, and `last_used_at`. The plaintext is
@@ -100,21 +100,22 @@ that `registry.db` holds routing and instance settings only. The token's
 ### Token shape and hashing
 
 ```
-nido_mcp_<43 chars base64url>            # 32 random bytes, urlsafe, unpadded
-sha256(plaintext) → 64 hex chars         # the only form ever stored
+cribtracker_mcp_<43 chars base64url>  # 32 random bytes, urlsafe, unpadded
+sha256(plaintext) → 64 hex chars      # the only form ever stored
 ```
 
-A fixed `nido_mcp_` prefix makes a leaked token greppable and lets the endpoint
+A fixed `cribtracker_mcp_` prefix makes a leaked token greppable and lets the endpoint
 reject non-MCP credentials before any DB read. SHA-256 (not bcrypt) is right
 here: the token is 256 bits of uniform randomness, so there is no dictionary to
-slow down, and hashing must be fast on every request.
+slow down, and hashing must be fast on every request. Tokens minted before the
+rebrand carry the legacy `nido_mcp_` prefix, which the endpoint still accepts.
 
 ## Authentication flow
 
 `POST /mcp` sits **outside** `/api/v1/*`, so the JWT guard does not apply. It
 authenticates itself:
 
-1. Read `Authorization: Bearer nido_mcp_…`. Missing or malformed → `401`.
+1. Read `Authorization: Bearer cribtracker_mcp_…`. Missing or malformed → `401`.
 2. `sha256(token)`; look up `mcp_tokens` by hash in the registry.
 3. No row → `401` (the same response for unknown and revoked; nothing to probe).
 4. Row found → `familyId`, `created_by_user_id`. `assertFamilyId(familyId)`,
@@ -199,15 +200,16 @@ no `delete_*`: see "No delete tool" above.
 
 ### Resource
 
-`nido://family/export` — the existing `GET /api/v1/families/export` payload as an
+`cribtracker://family/export` — the existing `GET /api/v1/families/export` payload as an
 MCP resource, so an agent can pull the whole family in one call. Not a parallel
-export. (Owner/admin only, since the underlying route is.)
+export. (Owner/admin only, since the underlying route is.) The legacy
+`nido://family/export` URI remains an accepted alias.
 
 ### Shipped so far
 
 **MVP** (proved the shape end to end): token auth, `POST /mcp` with the SDK,
 `list_children`, `get_feedings`, `get_diapers`, `get_sleep`,
-`get_family_summary`, `log_feed`, and `nido://family/export`.
+`get_family_summary`, `log_feed`, and `cribtracker://family/export`.
 
 **Read catalog** (the full read surface): `get_growth` (with the route's WHO/CDC
 percentiles), `get_milestones`, `get_vaccinations` (records + optional

@@ -1,15 +1,15 @@
 ---
-title: Support Nido
+title: Support CribTracker
 description: Sponsorship buys maintainer time — releases, security work, and answers.
 ---
 
 import { funding, isLive } from '../../site.config';
 
-<div class="nido-card nido-card--edge" style="margin:0 0 1.75rem">
+<div class="ct-card ct-card--edge" style="margin:0 0 1.75rem">
 	<p style="margin:0">
 		<strong>Sponsoring does not unlock anything.</strong> It buys maintainer
 		time — releases, security work, answering issues. That is true whether you
-		[self-host](../self-host/) or use [My Nido](../my-nido/), and it is true
+		[self-host](../self-host/) or use [My CribTracker](../my-cribtracker/), and it is true
 		whether you ever sponsor anything or not.
 	</p>
 </div>
@@ -39,7 +39,7 @@ anything, and either is genuinely useful.
 	const url = live ? funding[key] : '';
 	const host = url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
 	return (
-		<div class="nido-card" style="margin:0 0 1rem">
+		<div class="ct-card" style="margin:0 0 1rem">
 			<p style="margin:0 0 .35rem">
 				<strong>{title}</strong> — {role}
 			</p>
@@ -78,7 +78,7 @@ The unglamorous work that keeps a dependency-bearing project safe:
   people actually hit. A concrete use case moves further than a larger invoice.
 - **No priority support.** Issues are answered in the order they arrive; a
   reproducible bug report is worth more than any tier.
-- **No guarantee.** Nido is maintained in one person's evenings, as-is, with no
+- **No guarantee.** CribTracker is maintained in one person's evenings, as-is, with no
   SLA.
 
 ## Ways to help that cost nothing

@@ -1,40 +1,42 @@
 ---
 title: Agent access (MCP)
-description: Connect an AI agent to your Nido family over the Model Context Protocol — read the household, and log against it, with no model running inside Nido.
+description: Connect an AI agent to your CribTracker family over the Model Context Protocol — read the household, and log against it, with no model running inside CribTracker.
 head:
   - tag: script
     attrs:
       type: application/ld+json
     content: |
       {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-        {"@type":"Question","name":"Does Nido include an AI model?","acceptedAnswer":{"@type":"Answer","text":"No. Nido exposes its own operations as MCP tools but runs no model, generates no summaries, and adds no AI. The agent is a client you run; Nido is the tool server."}},
-        {"@type":"Question","name":"How do I connect an AI agent to Nido?","acceptedAnswer":{"@type":"Answer","text":"Generate a token under Settings, Agents, Agent access, then point an MCP client at POST /mcp on your Nido host, using the token as a Bearer credential. The page produces a ready-to-paste MCP config."}},
+        {"@type":"Question","name":"Does CribTracker include an AI model?","acceptedAnswer":{"@type":"Answer","text":"No. CribTracker exposes its own operations as MCP tools but runs no model, generates no summaries, and adds no AI. The agent is a client you run; CribTracker is the tool server."}},
+        {"@type":"Question","name":"How do I connect an AI agent to CribTracker?","acceptedAnswer":{"@type":"Answer","text":"Generate a token under Settings, Agents, Agent access, then point an MCP client at POST /mcp on your CribTracker host, using the token as a header credential. The page produces a ready-to-paste MCP config."}},
         {"@type":"Question","name":"What can an agent do to my data?","acceptedAnswer":{"@type":"Answer","text":"It can read the family and log or correct records through the same validated routes the app uses, opening only that family's database. There is no delete tool, and every write carries who made it."}}
       ]}
 ---
 
 <!-- feature-update: v2026.11.06 -->
 :::note[New in v2026.11.06: an agent can read and log for your family]
-Nido now exposes its own operations over MCP. Every tool calls the same
+CribTracker now exposes its own operations over MCP. Every tool calls the same
 validated route as the web app and opens only the family database named in its
 token. Generate a token under **Settings → Agents → Agent access**, paste the
 config into your client, then ask it to list today's feeds.
 :::
 <!-- /feature-update -->
 
-Nido exposes its own operations as **MCP (Model Context Protocol)** tools. Point
-an agent at Nido's MCP endpoint and it can read a family's records and log
-against them through the same validated routes the web app uses.
+CribTracker exposes its own operations as **MCP (Model Context Protocol)** tools.
+Point an agent at CribTracker's MCP endpoint and it can read a family's records
+and log against them through the same validated routes the web app uses.
 
-Nido runs **no model**, generates **no summaries**, and adds **no "AI"**. There is
-no background activity and nothing changes when no agent is attached. The agent
-is a client you run, wherever you already run it; Nido is the tool server.
+CribTracker runs **no model**, generates **no summaries**, and adds **no "AI"**.
+There is no background activity and nothing changes when no agent is attached.
+The agent is a client you run, wherever you already run it; CribTracker is the
+tool server.
 
 ## Turning it on
 
 1. Open **Settings → Agents → Agent access**.
-2. Press **Generate token**. The token is shown **once** — copy it then. Nido
-   stores only its SHA-256 hash. A label is optional, for telling tokens apart.
+2. Press **Generate token**. The token is shown **once** — copy it then.
+   CribTracker stores only its SHA-256 hash. A label is optional, for telling
+   tokens apart.
 3. Copy the MCP config the page generates, or use the template below.
 4. **Revoke** a token at any time; access ends at the next request.
 
@@ -42,31 +44,35 @@ Tokens do not expire. Revoking is the control.
 
 ## Connect an agent
 
-The server speaks **Streamable HTTP** at `/mcp` on your Nido host, and
-authenticates with the token as a bearer credential.
+The server speaks **Streamable HTTP** at `/mcp` on your CribTracker host, and
+authenticates with the token either as the `X-CribTracker-Token` header or as a
+bearer credential.
 
 ```json
 {
   "mcpServers": {
-    "nido": {
+    "cribtracker": {
       "type": "http",
-      "url": "https://nido.example.com/mcp",
-      "headers": { "Authorization": "Bearer nido_mcp_…" }
+      "url": "https://cribtracker.example.com/mcp",
+      "headers": { "X-CribTracker-Token": "cribtracker_mcp_…" }
     }
   }
 }
 ```
 
 Use the same shape for Claude Desktop, Cursor, and any other client that
-supports a remote MCP server with a custom header. On **My Nido** the URL is
-`https://my.nido-app.ca/mcp`; self-hosted, it is your own origin. The endpoint is
-served by the same host as the app, so there is nothing else to open.
+supports a remote MCP server with a custom header — an
+`Authorization: Bearer cribtracker_mcp_…` header works just as well. On **My
+CribTracker** the URL is `https://my.cribtracker.ca/mcp`; self-hosted, it is your
+own origin. The endpoint is served by the same host as the app, so there is
+nothing else to open. Tokens minted before the rebrand carry the legacy
+`nido_mcp_` prefix, which the server still accepts.
 
 ## What an agent can do
 
-Every tool is a thin shell over a route Nido already has, so an agent read is
-the same read the app makes and an agent write is a normal write — it appears in
-the log with its provenance.
+Every tool is a thin shell over a route CribTracker already has, so an agent read
+is the same read the app makes and an agent write is a normal write — it appears
+in the log with its provenance.
 
 ### Read
 
@@ -105,13 +111,14 @@ correctable.
 
 ### Resource
 
-`nido://family/export` — the whole family as JSON, the same payload as
-**Export**, so an agent can pull everything in one call. Owner/admin only.
+`cribtracker://family/export` — the whole family as JSON, the same payload as
+**Export**, so an agent can pull everything in one call. Owner/admin only. The
+legacy `nido://family/export` URI remains an accepted alias.
 
 ## How it stays safe
 
 - **The token resolves to exactly one family.** Every call opens only that
-  family's database — the same tenant boundary as the rest of Nido. A tool
+  family's database — the same tenant boundary as the rest of CribTracker. A tool
   cannot widen its scope, and there is no second path to the data.
 - **Only a hash is stored.** The token is a bearer credential: never logged,
   never shown again after creation. Unknown and revoked tokens get the same
@@ -126,12 +133,12 @@ See the [Security model →](./security/) for the wider picture.
 ## What the agent does not get
 
 - No model call, no summarising, no scheduled activity — nothing runs inside
-  Nido.
+  CribTracker.
 - No new way into the data: every tool maps to an existing route or evaluator.
 - No delete. No change to what the app does when no agent is attached.
 
 ## Availability
 
-Agent access is part of Nido and is the same in both [self-hosted](../self-host/)
-and [My Nido](../my-nido/) installs. Only an owner or admin can create or revoke
-a token.
+Agent access is part of CribTracker and is the same in both [self-hosted](../self-host/)
+and [My CribTracker](../my-cribtracker/) installs. Only an owner or admin can
+create or revoke a token.

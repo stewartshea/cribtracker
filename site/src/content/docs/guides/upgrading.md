@@ -1,9 +1,9 @@
 ---
 title: Upgrading
-description: Move a Nido instance to a new version without losing data.
+description: Move a CribTracker instance to a new version without losing data.
 ---
 
-Nido is not on a managed platform, so upgrades are yours to run. The good news:
+CribTracker is not on a managed platform, so upgrades are yours to run. The good news:
 upgrading the images does not touch your data.
 
 ## Before you start
@@ -11,7 +11,7 @@ upgrading the images does not touch your data.
 ```bash
 # 1. back up the volume and confirm the key is safe
 #    See ../guides/backup-and-restore/ for the command and a script to keep.
-#    Do not continue until you have a copy of NIDO_MASTER_KEY.
+#    Do not continue until you have a copy of CRIBTRACKER_MASTER_KEY.
 
 # 2. note what you're on
 docker compose ps
@@ -47,7 +47,7 @@ should open with the existing key untouched.
 
 ## What an upgrade can and cannot change
 
-:::caution[Never rotate `NIDO_MASTER_KEY` during an upgrade]
+:::caution[Never rotate `CRIBTRACKER_MASTER_KEY` during an upgrade]
 The strings `'nido:db'` and `'nido:registry'` in `db-core.ts` /
 `db-namespaces.ts` are **part of the data format**, not an implementation
 detail. They are the HKDF salt and info for every family key.

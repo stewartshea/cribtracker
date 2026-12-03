@@ -1,20 +1,20 @@
 ---
 title: Security model
-description: What Nido encrypts, what it does not, and the things worth knowing before you deploy.
+description: What CribTracker encrypts, what it does not, and the things worth knowing before you deploy.
 ---
 
 ## Reporting a vulnerability
 
 Please open a **private security advisory** rather than a public issue.
 
-<div class="nido-card nido-card--edge" style="margin:1.5rem 0">
+<div class="ct-card ct-card--edge" style="margin:1.5rem 0">
 	<a href="https://github.com/stewartshea/nido/security/advisories/new" rel="noopener">Open a private security advisory →</a>
 </div>
 
 ## The master key
 
-`NIDO_MASTER_KEY` is the root of the whole system, and it is unforgiving in
-two directions.
+`CRIBTRACKER_MASTER_KEY` is the root of the whole system, and it is unforgiving
+in two directions.
 
 - **It is unrecoverable.** Lose it and every family database is lost, with no
   error to signal it and no recovery path.
@@ -27,9 +27,9 @@ data volume**. A copy of the key sitting on the same disk as the data protects
 you from nothing.
 
 There is deliberately no default and no fallback key. The API resolves
-`NIDO_MASTER_KEY` and `JWT_SECRET` before binding a port, so a misconfigured
-process exits rather than serving traffic under a key that is published in the
-repository.
+`CRIBTRACKER_MASTER_KEY` (or the legacy `NIDO_MASTER_KEY`) and `JWT_SECRET`
+before binding a port, so a misconfigured process exits rather than serving
+traffic under a key that is published in the repository.
 
 ## What is encrypted
 
@@ -78,7 +78,8 @@ the gap until the limit lands.
 
 ## Agent access tokens
 
-**Settings → Agents → Agent access** mints opaque tokens (`nido_mcp_…`) that connect an AI
+**Settings → Agents → Agent access** mints opaque tokens (`cribtracker_mcp_…`,
+or the legacy `nido_mcp_…` prefix, which is still accepted) that connect an AI
 agent you run to one family over [MCP](./agent-access/). The registry stores only
 a **SHA-256 hash** with the family id and a label — the plaintext is shown once
 and never persisted or logged.
@@ -91,7 +92,7 @@ are rate-limited per token.
 
 ## Deployment checklist
 
-- [ ] `NIDO_MASTER_KEY` generated with `openssl rand -hex 32` and backed up
+- [ ] `CRIBTRACKER_MASTER_KEY` generated with `openssl rand -hex 32` and backed up
       **off the data volume**
 - [ ] `JWT_SECRET` generated independently of the master key
 - [ ] `.env` at mode `0600`; never committed
@@ -99,7 +100,7 @@ are rate-limited per token.
 - [ ] `ADMIN_EMAIL` set, so admin is not whoever registers first
 - [ ] `PUBLIC_URL` set to the real public origin, not `localhost`
 - [ ] `ALLOWED_HOSTS` set to the public hostname if behind a proxy
-- [ ] TLS terminated in front of Nido
+- [ ] TLS terminated in front of CribTracker
 - [ ] Port `3000` not exposed to the internet — single-origin setup, or bind
       to `127.0.0.1`
 - [ ] Automated volume backups running, with the key stored separately
@@ -108,9 +109,9 @@ are rate-limited per token.
 
 ## Threat model in one paragraph
 
-Nido assumes the host it runs on is trustworthy and the network in front of it
-is not. It encrypts the most sensitive thing — a family's feeding, sleep and
-health records — at rest with a key the operator controls, and it treats
+CribTracker assumes the host it runs on is trustworthy and the network in front
+of it is not. It encrypts the most sensitive thing — a family's feeding, sleep
+and health records — at rest with a key the operator controls, and it treats
 authorization as a property of *which file gets opened* rather than of a `WHERE`
 clause. It does not attempt to be hardened against a determined attacker with
 shell access on the host, and it is not a medical device. A VPN is a better

@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: How to contribute to Nido, and the rules the codebase depends on.
+description: How to contribute to CribTracker, and the rules the codebase depends on.
 ---
 
 Contributions are welcome — issues, documentation, and code.
@@ -57,10 +57,10 @@ is no `WHERE family_id = ?` filter inside a family database because the file
 *is* the boundary. Never open another family's file to answer a request.
 Authorization belongs in `authz.ts`, before `getFamilyClient()` is ever called.
 
-**Key derivation.** Family keys come from HKDF-SHA256 of `NIDO_MASTER_KEY`,
-salt = familyId, info = `'nido:db'`. Never derive a key any other way, never
-reuse a subkey across families or purposes, never log or expose
-`NIDO_MASTER_KEY` or a derived key.
+**Key derivation.** Family keys come from HKDF-SHA256 of `CRIBTRACKER_MASTER_KEY`
+(or the legacy `NIDO_MASTER_KEY`), salt = familyId, info = `'nido:db'`. Never
+derive a key any other way, never reuse a subkey across families or purposes,
+never log or expose `CRIBTRACKER_MASTER_KEY` or a derived key.
 
 **The derivation strings are the data format.** `'nido:db'` and
 `'nido:registry'` in `db-core.ts` / `db-namespaces.ts` are part of the on-disk

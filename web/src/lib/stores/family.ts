@@ -40,7 +40,7 @@ const initialFamilyState: FamilyState = {
 // The saved default profile, read once here instead of in every page's
 // onMount — all four pages did the identical read (authStore idiom).
 if (browser) {
-	const savedDefault = localStorage.getItem('nido.defaultProfile');
+	const savedDefault = localStorage.getItem('cribtracker.defaultProfile');
 	if (savedDefault) {
 		initialFamilyState.defaultProfileId = Number(savedDefault);
 	}
@@ -89,7 +89,7 @@ async function loadFamilies(preferred?: (familyId: string | null) => number | nu
 			return false;
 		}
 		// Prefer the saved default family, else the first.
-		const savedFamily = localStorage.getItem('nido.familyId');
+		const savedFamily = localStorage.getItem('cribtracker.familyId');
 		const activeFamily = families.find((f) => f.familyId === savedFamily) ?? families[0];
 		const activeFamilyId = activeFamily?.familyId ?? null;
 		familyStore.update((s) => ({ ...s, families, activeFamily, activeFamilyId }));
@@ -166,17 +166,17 @@ async function loadFamilies(preferred?: (familyId: string | null) => number | nu
  */
 function setActiveFamily(familyId: string): void {
 	familyStore.update((s) => ({ ...s, activeFamilyId: familyId }));
-	if (browser) localStorage.setItem('nido.familyId', familyId);
+	if (browser) localStorage.setItem('cribtracker.familyId', familyId);
 }
 
 function setDefaultProfile(memberId: number): void {
 	familyStore.update((s) => ({ ...s, defaultProfileId: memberId, selectedMemberId: memberId }));
-	if (browser) localStorage.setItem('nido.defaultProfile', String(memberId));
+	if (browser) localStorage.setItem('cribtracker.defaultProfile', String(memberId));
 	notify('Default profile updated.');
 }
 
 function lastMemberKey(familyId: string | null): string {
-	return `nido.memberId.${familyId ?? 'none'}`;
+	return `cribtracker.memberId.${familyId ?? 'none'}`;
 }
 
 function readLastMemberId(familyId: string | null): number | null {

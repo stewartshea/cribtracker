@@ -20,11 +20,13 @@ decision does not have to be re-derived later.
   `api/src/routes/auth.ts` (register, login) and `api/src/routes/families.ts`
   (join). This is the direct cause of "logged out on mobile".
 - **Timers are client-side and persisted** to `localStorage`
-  (`nido.timer.<memberId>`), so a feed timer keeps running across reloads and
-  works with no network.
+  (`cribtracker.timer.<memberId>`), so a feed timer keeps running across reloads
+  and works with no network.
 - **An offline outbox already exists** (`enqueueRecord` / `flushOutbox` in
   `web/src/routes/dashboard/+page.svelte`): failed writes are queued in
-  `localStorage` (`nido.outbox`) and replayed on a 60s interval.
+  `localStorage` (`cribtracker.outbox`) and replayed on a 60s interval. (A
+  one-time boot migration copies legacy `nido.*` keys to `cribtracker.*`, so an
+  unsynced write from before the rebrand is not lost.)
 - **No service worker and no PWA manifest** — the app shell is not cached, so
   a cold start with no internet cannot even load.
 - `tokenExpired()` (`web/src/lib/api.ts`) hard-logs-out on clock time in the

@@ -274,7 +274,7 @@ const settingsSchema = z.object({
 	timezone: z.string().max(64).refine(isValidTimezone, { message: 'Unknown timezone' }).nullable().optional(),
 	// The local hour each email should arrive, 0-23, or null for "no local
 	// constraint". Bounded to a real hour so a typo cannot park a family at hour
-	// 25 and silently never hear from Nido again.
+	// 25 and silently never hear from CribTracker again.
 	digestSendHour: z.number().int().min(0).max(23).nullable().optional(),
 	appointmentSendHour: z.number().int().min(0).max(23).nullable().optional(),
 });
@@ -1268,7 +1268,7 @@ async function handleExportFamily(c: Context<AuthEnv>) {
 	const family = registryRes.rows[0] || null;
 
 	const exportData: { app: string; exportedAt: string; family: any; members: any[]; formulas: any[]; records: Record<string, unknown>; settings?: any; invitations?: any[] } = {
-		app: 'Nido',
+		app: 'CribTracker',
 		exportedAt: new Date().toISOString(),
 		family: family
 			? { familyId: registryFamilyId, householdId: NAMESPACE_HOUSEHOLD_ID, name: (family as any).name, familyCode: (family as any).family_code, status: (family as any).status }
@@ -1334,7 +1334,7 @@ async function handleRestoreFamily(c: Context<AuthEnv>) {
 	try {
 		body = await c.req.json();
 	} catch {
-		return c.json({ error: 'Invalid JSON — upload a Nido backup file' }, 400);
+		return c.json({ error: 'Invalid JSON — upload a CribTracker backup file' }, 400);
 	}
 
 	// Resolve existing members by name so restores are idempotent.
@@ -1480,7 +1480,7 @@ await db.execute({ sql: `INSERT INTO feedings (subject_id, start_time, end_time,
 	// history, so treat them as a stable schema value: changing them makes
 	// older rows look like a different importer.
 	const RESTORE_IMPORT_TYPE = 'nido_restore';
-	const RESTORE_FILENAME = 'nido-backup.json';
+	const RESTORE_FILENAME = 'cribtracker-backup.json';
 	await db.execute({
 		sql: 'INSERT INTO import_runs (family_id, subject_id, importer_user_id, import_type, filename, counts) VALUES (?, ?, ?, ?, ?, ?)',
 		args: [NAMESPACE_HOUSEHOLD_ID, null, userId, RESTORE_IMPORT_TYPE, RESTORE_FILENAME, JSON.stringify(recordCounts)],

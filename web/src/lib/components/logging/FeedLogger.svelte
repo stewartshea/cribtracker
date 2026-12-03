@@ -97,13 +97,13 @@
 
 	function rememberLast() {
 		try {
-			localStorage.setItem('nido.lastFeed', JSON.stringify({ kind, side, bottleSource, formulaItemId, amount }));
+			localStorage.setItem('cribtracker.lastFeed', JSON.stringify({ kind, side, bottleSource, formulaItemId, amount }));
 		} catch { /* storage unavailable */ }
 	}
 
 	function repeatLast() {
 		try {
-			const raw = localStorage.getItem('nido.lastFeed');
+			const raw = localStorage.getItem('cribtracker.lastFeed');
 			if (!raw) { fail('No previous feed to repeat.'); return; }
 			const l = JSON.parse(raw);
 			const k: Kind = l.kind === 'bottle' || l.kind === 'combo' ? l.kind : 'breast';

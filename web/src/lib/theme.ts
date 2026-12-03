@@ -1,4 +1,4 @@
-// Nido theme engine — apply/persist a named or custom theme.
+// CribTracker theme engine — apply/persist a named or custom theme.
 import { writable } from 'svelte/store';
 import { browser } from '$app/environment';
 
@@ -52,11 +52,12 @@ export const PRESETS = [
 ];
 
 export const DEFAULT_THEME = 'forest-light';
-// DO NOT CHANGE these keys. They are persisted in users' browsers, not in the
-// database, so there is no migration path: renaming them silently resets
-// everyone's theme to the default.
-const STORE_KEY = 'nido.theme';
-const CUSTOM_KEY = 'nido.theme.custom';
+// Persisted in users' browsers, not the database. The one-time
+// `migrateLegacyStorage()` pass in +layout.svelte carries the legacy `nido.*`
+// keys over, so these may be renamed as part of a rebrand without resetting
+// anyone's theme.
+const STORE_KEY = 'cribtracker.theme';
+const CUSTOM_KEY = 'cribtracker.theme.custom';
 
 function readState(): ThemeState {
 	const out: ThemeState = { mode: DEFAULT_THEME, custom: {} };

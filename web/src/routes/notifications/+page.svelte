@@ -14,7 +14,7 @@
 	/**
 	 * Every notification rule in one place. Activity reminders and inventory
 	 * alerts used to be configured in two different Settings tabs and fire in
-	 * three different places, which made it hard to see what Nido was watching.
+	 * three different places, which made it hard to see what CribTracker was watching.
 	 */
 
 	let loaded = false;
@@ -107,13 +107,13 @@
 	onMount(load);
 </script>
 
-<svelte:head><title>Notifications · Nido</title></svelte:head>
+<svelte:head><title>Notifications · CribTracker</title></svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-4 md:py-6">
 	<div class="mb-5">
 		<h1 class="text-2xl font-display font-semibold text-ink">Notifications</h1>
 		<p class="text-sm text-ink-soft mt-1">
-			Everything Nido watches for your family, and what needs attention right now.
+			Everything CribTracker watches for your family, and what needs attention right now.
 			Rules are shared across the whole family; choose who receives email digests below.
 		</p>
 	</div>
@@ -197,7 +197,7 @@
 				{#if !schedule}
 					Checking the schedule…
 				{:else if schedule.enabled}
-					Nido checks on its own{schedule.running
+					CribTracker checks on its own{schedule.running
 						? ` every ${schedule.intervalMinutes} minute${schedule.intervalMinutes === 1 ? '' : 's'}`
 						: ''}, so you do not need to open the app. You will not be emailed about an item that has not changed since the last time you were told.
 				{:else}

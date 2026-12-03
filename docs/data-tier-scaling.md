@@ -1,6 +1,6 @@
 # Data Tier & Scaling — Architecture
 
-How Nido stores data, and how it survives a node loss or a rolling deploy without
+How CribTracker stores data, and how it survives a node loss or a rolling deploy without
 giving up the per-family encryption model.
 
 The short version: **families are never worth scaling, so this is not a scaling
@@ -65,7 +65,7 @@ and genuinely the right fit there.
 The per-family key is **derived, not stored**:
 
 ```
-deriveKey(NIDO_MASTER_KEY, familyId, 'nido:db')
+deriveKey(CRIBTRACKER_MASTER_KEY, familyId, 'nido:db')
 ```
 
 Deterministic from the master key and the family id. Every replica already holds
@@ -175,10 +175,10 @@ copies."
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `NIDO_REGISTRY_URL` | Registry backend. Absent = local SQLite. | *(unset → SQLite)* |
-| `NIDO_SNAPSHOT_INTERVAL` | How often family DBs snapshot to the shared store. Sets RPO. | *(to be decided)* |
-| `NIDO_BLOB_DIR` | Shared store for snapshots and attachments. | `<NIDO_DATA_DIR>/blobs` |
-| `NIDO_MASTER_KEY` | Root of key derivation. **Cannot be rotated.** | *(required)* |
+| `CRIBTRACKER_REGISTRY_URL` | Registry backend. Absent = local SQLite. | *(unset → SQLite)* |
+| `CRIBTRACKER_SNAPSHOT_INTERVAL` | How often family DBs snapshot to the shared store. Sets RPO. | *(to be decided)* |
+| `CRIBTRACKER_BLOB_DIR` | Shared store for snapshots and attachments. | `<CRIBTRACKER_DATA_DIR>/blobs` |
+| `CRIBTRACKER_MASTER_KEY` | Root of key derivation. **Cannot be rotated.** | *(required)* |
 
 ## 10. Files
 

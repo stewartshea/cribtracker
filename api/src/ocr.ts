@@ -703,7 +703,7 @@ function decodeEscape(content: string, i: number): [string, number] {
  * the page that carries the total.
  */
 async function ocrPdfPages(buffer: Buffer, language: string): Promise<{ text: string; languageMissing: boolean }> {
-	const dir = join(tmpdir(), `nido-ocr-${randomBytes(8).toString('hex')}`);
+	const dir = join(tmpdir(), `cribtracker-ocr-${randomBytes(8).toString('hex')}`);
 	const pdfPath = join(dir, 'input.pdf');
 	const prefix = join(dir, 'page');
 	try {
@@ -764,7 +764,7 @@ type RunResult =
 
 function runTesseract(buffer: Buffer, extension = 'png', language = 'eng'): Promise<RunResult> {
 	return (async () => {
-		const file = join(tmpdir(), `nido-ocr-${randomBytes(8).toString('hex')}.${extension}`);
+		const file = join(tmpdir(), `cribtracker-ocr-${randomBytes(8).toString('hex')}.${extension}`);
 		try {
 			await fs.writeFile(file, buffer);
 			const psm3 = await run('tesseract', [file, 'stdout', '-l', language, '--psm', '3'], { timeout: 15_000 });

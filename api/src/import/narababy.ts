@@ -104,7 +104,7 @@ const ML_PER_FLOZ = 29.5735295625;
 const LB_PER_KG = 2.2046226218;
 const CM_PER_IN = 2.54;
 
-// Nido stores volumes in fluid ounces; Narababy mixes FLOZ and ML per row.
+// CribTracker stores volumes in fluid ounces; Narababy mixes FLOZ and ML per row.
 function toOz(value: number | undefined, unit: string | undefined): number | undefined {
 	if (value === undefined) return undefined;
 	const u = (unit ?? '').trim().toUpperCase();

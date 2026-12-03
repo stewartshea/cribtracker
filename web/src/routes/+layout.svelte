@@ -8,9 +8,10 @@
 	// `afterNavigate`; the deploy check lives in $lib/deployVersion.
 	import '../app.css';
 	import { restoreThemeEarly } from '$lib/theme';
+	import { migrateLegacyStorage } from '$lib/storageMigration';
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
-	import NidoMark from '$lib/components/NidoMark.svelte';
+	import BrandMark from '$lib/components/BrandMark.svelte';
 	import { PRIMARY_NAV, isNavItemActive } from '$lib/nav';
 	import { startPageStore, setStartPage, isStartPagePath, type StartPagePath } from '$lib/startPage';
 	import { authStore, authActions } from '$lib/stores/authStore';
@@ -19,6 +20,9 @@
 	import { notificationCount, refreshNotificationCount, startNotificationCount, stopNotificationCount } from '$lib/stores/notificationCount';
 	import { watchForDeploy } from '$lib/deployVersion';
 
+	// Move any legacy `nido.*` keys to `cribtracker.*` as early as possible so
+	// the saved theme, start page, timers, and offline outbox carry over.
+	migrateLegacyStorage();
 	// Apply saved theme early on the client (avoids a flash of the default palette)
 	restoreThemeEarly();
 
@@ -67,7 +71,7 @@
 	 * is applied before any page below it formats anything.
 	 *
 	 * The family id comes from the JWT (see `currentFamilyId`), not from the
-	 * `nido.familyId` key the family page happens to write: that key is empty on
+	 * `cribtracker.familyId` key the family page happens to write: that key is empty on
 	 * a fresh sign-in, which is exactly when this needs to work.
 	 */
 
@@ -77,6 +81,7 @@
 
 	onMount(() => {
 		if (browser) {
+			migrateLegacyStorage();
 			restoreThemeEarly();
 			// Auth has settled: reveal the app shell. Until now SSR/hydration renders
 			// the loading splash, so the logged-out shell never flashes pre-bootstrap.
@@ -88,7 +93,7 @@
 				goto('/login');
 			});
 			registerServiceWorker();
-			console.log('Nido app initialized');
+			console.log('CribTracker app initialized');
 
 			// A new deploy changes the SvelteKit build version ($lib/deployVersion
 			// polls `/_app/version.json` per `version.pollInterval`, plus an
@@ -113,10 +118,10 @@
 		<div class="mx-auto max-w-6xl px-4 py-2 md:py-3 flex items-center justify-between">
 			<div class="flex items-center gap-3">
 				<a href={$authStore.isAuthenticated ? $startPageStore : '/'} class="flex items-center gap-2">
-					<span class="w-9 h-9 rounded-full border border-accent/50 text-accent flex items-center justify-center" aria-hidden="true"><NidoMark size={22} /></span>
-					<span class="text-xl md:text-2xl font-display text-on-primary tracking-wide">Nido</span>
+					<span class="w-9 h-9 rounded-full border border-accent/50 text-accent flex items-center justify-center" aria-hidden="true"><BrandMark size={22} /></span>
+					<span class="text-xl md:text-2xl font-display text-on-primary tracking-wide">CribTracker</span>
 				</a>
-				<span class="hidden md:inline text-sm text-accent italic ml-2">tending to the home</span>
+				<span class="hidden md:inline text-sm text-accent italic ml-2">family &amp; home care</span>
 			</div>
 			<div class="flex items-center gap-4">
 				{#if $authStore.isAuthenticated}
@@ -183,7 +188,7 @@
 	{/if}
 
 	<footer class="mt-8 md:mt-16 border-t border-line bg-primary py-4 md:py-6 text-center text-sm text-accent mb-20 md:mb-0">
-		<span class="text-accent font-display">Nido</span> · tending to the home
-		<a href="https://www.nido-app.ca" target="_blank" rel="noopener noreferrer" class="ml-3 underline hover:opacity-80">Docs</a>
+		<span class="text-accent font-display">CribTracker</span> · family &amp; home care
+		<a href="https://www.cribtracker.ca" target="_blank" rel="noopener noreferrer" class="ml-3 underline hover:opacity-80">Docs</a>
 	</footer>
 {/if}

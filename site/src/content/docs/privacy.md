@@ -1,10 +1,10 @@
 ---
 title: Privacy policy
-description: What My Nido stores, where it lives, and every email it can send you. Short version — your data is yours, and we want as little of it as possible.
+description: What My CribTracker stores, where it lives, and every email it can send you. Short version — your data is yours, and we want as little of it as possible.
 ---
 
-This policy covers **My Nido** ([my.nido-app.ca](https://my.nido-app.ca)),
-the hosted version of Nido. If you self-host, none of this applies to you —
+This policy covers **My CribTracker** ([my.cribtracker.ca](https://my.cribtracker.ca)),
+the hosted version of CribTracker. If you self-host, none of this applies to you —
 your data never leaves your own hardware, and there is nothing to policy about.
 
 It is written to be read, not to hide behind. If anything here is unclear,
@@ -22,7 +22,7 @@ It is written to be read, not to hide behind. If anything here is unclear,
 
 ## Where it lives
 
-My Nido runs on hardware in **Canada**, and your data stays there. Each
+My CribTracker runs on hardware in **Canada**, and your data stays there. Each
 family's records live in their own encrypted database file — see the
 [security model](./reference/security/) for exactly what is encrypted and what
 is not. (The short honest version: databases are encrypted at rest; uploaded
@@ -30,7 +30,7 @@ blobs are not, yet.)
 
 ## Every email we can send you
 
-My Nido sends email only for these reasons. It is not a lot, so here is the
+My CribTracker sends email only for these reasons. It is not a lot, so here is the
 whole list rather than a summary:
 
 **About your account:**
@@ -52,7 +52,7 @@ whole list rather than a summary:
   plus any that are already overdue. It stays quiet when nothing is booked.
 
 That is the complete list. **No marketing emails, no newsletters, no "we miss
-you" nudges, no product announcements.** If you get an email from My Nido,
+you" nudges, no product announcements.** If you get an email from My CribTracker,
 it is either because something happened to your account, or because a rule
 your family chose to set fired. It is never because we want your attention.
 
@@ -68,7 +68,7 @@ your family chose to set fired. It is never because we want your attention.
 ## Your data is yours
 
 - **Export everything, any time.** The same JSON export that ships in the
-  self-hosted version works in My Nido — see
+  self-hosted version works in My CribTracker — see
   [Backup & restore](./guides/backup-and-restore/). You can move to a
   self-hosted install whenever you like.
 - **Delete your account** and your family's data goes with it. We will send one
@@ -76,7 +76,7 @@ your family chose to set fired. It is never because we want your attention.
 
 ## Who runs this
 
-My Nido is operated by the maintainer of
+My CribTracker is operated by the maintainer of
 [stewartshea/nido](https://github.com/stewartshea/nido), one person, in their
 evenings. The code is Apache-2.0 and auditable end to end — if you want to know
 exactly what the server does with a request, you can

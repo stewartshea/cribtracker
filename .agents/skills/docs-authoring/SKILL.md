@@ -1,9 +1,9 @@
 ---
 name: docs-authoring
-description: Write and edit Nido's published documentation in site/src/content/docs. Use when adding or changing a docs page, writing a guide or reference section, fixing prose that reads vague or machine-written, or reviewing docs for tone, structure, and accuracy.
+description: Write and edit CribTracker's published documentation in site/src/content/docs. Use when adding or changing a docs page, writing a guide or reference section, fixing prose that reads vague or machine-written, or reviewing docs for tone, structure, and accuracy.
 ---
 
-# Writing Nido docs
+# Writing CribTracker docs
 
 Docs are read once, by someone who is already stuck. They are not read for
 pleasure, and nobody reads them top to bottom. Write for the person who
@@ -27,10 +27,10 @@ what should they be able to do after reading it?
 
 ## Find the reader
 
-Most Nido readers are one of these:
+Most CribTracker readers are one of these:
 
 - A parent or caregiver at 3am, on a phone, mid-task.
-- Someone installing Nido for the first time, possibly new to Docker.
+- Someone installing CribTracker for the first time, possibly new to Docker.
 - A self-hoster responsible for backups, upgrades, and a master key they cannot
   recover.
 - A contributor who needs the rule the code depends on.
@@ -93,7 +93,7 @@ willing to say when something is a bad idea.
   structural work, split it.
 - **Name the thing.** "The master key", not "the credential". "The diaper log",
   not "the data".
-- **Give the number or the label.** "Port 3001", "`NIDO_MASTER_KEY`", "Settings
+- **Give the number or the label.** "Port 3001", "`CRIBTRACKER_MASTER_KEY`", "Settings
   → Admin". A reader can act on a name; they cannot act on a category.
 - **Show the consequence.** "The family databases become unreadable" beats "this
   is important". Let the fact carry the weight.
@@ -101,7 +101,7 @@ willing to say when something is a bad idea.
   no recovery path, write that next to the step.
 - **Use commands for steps.** "Run `docker compose up -d`", not "you will want
   to start the containers".
-- **Do not anthropomorphize the software.** Nido reads, stores, and subtracts.
+- **Do not anthropomorphize the software.** CribTracker reads, stores, and subtracts.
   It does not want, think, or care.
 - **Match the spelling already in use.** Prose uses Canadian spellings such as
   `colour` and `behaviour`. UI labels, code, and product names stay exactly as
@@ -111,7 +111,7 @@ willing to say when something is a bad idea.
 
 | Bad | Good |
 | --- | --- |
-| Nido seamlessly leverages your existing family data to deliver a robust inventory experience. | A logged diaper change subtracts one from your diaper stock, so the count stays right without a second step. |
+| CribTracker seamlessly leverages your existing family data to deliver a robust inventory experience. | A logged diaper change subtracts one from your diaper stock, so the count stays right without a second step. |
 | It is important to note that the master key cannot be rotated. | You cannot rotate the master key. If you lose it, the family databases are unreadable. |
 | Getting started is easy and straightforward. | Run `./scripts/init-env.sh`, then `docker compose up -d`. |
 | This powerful feature streamlines your workflow. | Logging a feed takes two taps. |
@@ -152,8 +152,8 @@ These flatter the writer. Make the claim stand alone.
 plain sentence: "The family database is what makes this work." Use colons for
 lists, labels, and quotes.
 
-**Trailing `-ing` clauses that pretend to explain.** "Nido stores the key on a
-volume, keeping it safe." Say what happens: "Nido stores the key on a volume so
+**Trailing `-ing` clauses that pretend to explain.** "CribTracker stores the key on a
+volume, keeping it safe." Say what happens: "CribTracker stores the key on a volume so
 it survives a container restart."
 
 **Importance puffery.** "This marks a big step forward", "plays a vital role",
@@ -182,7 +182,7 @@ the page. The reader was just there. End on the next action or the limit.
 a bullet list where two sentences of prose read better, and a heading over a
 two-sentence section. Format follows the content.
 
-**Em dashes as a rhythm tic.** Nido's docs use them, and an occasional one is
+**Em dashes as a rhythm tic.** CribTracker's docs use them, and an occasional one is
 fine where a comma or period would be clumsier. Clusters and decorative dashes
 are not.
 
@@ -209,7 +209,7 @@ The site is Astro Starlight, not a generic Markdown renderer.
 - **Code fences get a language.** `bash`, `json`, `yaml`, `sql`, `text`. Do not
   use a fence for a single inline value; use backticks.
 - **Bold is for UI labels and first use of a term.** `**Settings → Admin**`,
-  `**NIDO_MASTER_KEY**`. Not for emphasis in the middle of a sentence.
+  `**CRIBTRACKER_MASTER_KEY**`. Not for emphasis in the middle of a sentence.
 - **Tables are for comparisons and lookups.** If the content is a procedure,
   use steps.
 - **No screenshots unless they add something the text cannot.** Screenshots go
@@ -257,7 +257,7 @@ A clear sentence that is wrong is worse than a clumsy sentence that is right.
 - Is every command copy-pasteable, and does it run?
 - Does every paragraph contain a fact, a step, or a consequence?
 - Could a sentence move unchanged to another product? Cut it or make it
-  specific to Nido.
+  specific to CribTracker.
 - Did you explain why, or only that?
 - Are the limits and failure modes stated where the reader hits them?
 - Is any banned word or pattern still in the page?

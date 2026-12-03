@@ -19,21 +19,21 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerHomeTools(server, ctx);
   registerWriteTools(server, ctx);
 
+  const exportResourceMeta = {
+    title: 'Family export',
+    description:
+      'The whole family as JSON — members, formulas, records, settings — the same payload as GET /api/v1/families/export. Owner/admin only.',
+    mimeType: 'application/json',
+  };
+  const readExport = async (uri: URL) => {
+    const data = await callFamilyRoute({ ...ctx, path: '/api/v1/families/export', tool: 'family_export' });
+    return {
+      contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(data, null, 2) }],
+    };
+  };
+
   // The whole family, as JSON, from the same route the export button uses.
-  server.registerResource(
-    'family-export',
-    'nido://family/export',
-    {
-      title: 'Family export',
-      description:
-        'The whole family as JSON — members, formulas, records, settings — the same payload as GET /api/v1/families/export. Owner/admin only.',
-      mimeType: 'application/json',
-    },
-    async (uri) => {
-      const data = await callFamilyRoute({ ...ctx, path: '/api/v1/families/export', tool: 'family_export' });
-      return {
-        contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(data, null, 2) }],
-      };
-    },
-  );
+  server.registerResource('family-export', 'cribtracker://family/export', exportResourceMeta, readExport);
+  // Legacy URI alias so existing Nido MCP clients continue working.
+  server.registerResource('family-export-legacy', 'nido://family/export', exportResourceMeta, readExport);
 }

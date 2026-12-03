@@ -706,7 +706,7 @@ export function validateConsumptionConditions(
 	custom: Record<string, Record<string, string[]>> = {},
 ): string | null {
 	const activity = consumableCategories(custom).find((a) => a.id === sourceCategory);
-	if (!activity) return `"${sourceCategory}" is not something Nido can bill stock from.`;
+	if (!activity) return `"${sourceCategory}" is not something CribTracker can bill stock from.`;
 	for (const condition of conditions) {
 		const attr = activity.attributes.find((at) => at.key === condition.attr);
 		if (!attr) return `"${condition.attr}" is not something ${activity.label.toLowerCase()}s can be filtered by.`;
@@ -729,7 +729,7 @@ export function validateConsumptionConditions(
 export function validateAmountAttr(sourceCategory: string, amountAttr: string | null): string | null {
 	if (!amountAttr) return null;
 	const activity = consumableCategories().find((a) => a.id === sourceCategory);
-	if (!activity) return `"${sourceCategory}" is not something Nido can bill stock from.`;
+	if (!activity) return `"${sourceCategory}" is not something CribTracker can bill stock from.`;
 	const attr = activity.attributes.find((at) => at.key === amountAttr);
 	if (!attr) return `"${amountAttr}" is not something ${activity.label.toLowerCase()}s carry.`;
 	if (attr.kind !== 'number') return `"${amountAttr}" is not a number on ${activity.label.toLowerCase()}s, so it cannot be the amount of stock an event uses.`;

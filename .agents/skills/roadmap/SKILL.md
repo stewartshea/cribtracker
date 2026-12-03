@@ -1,16 +1,16 @@
 ---
 name: roadmap
-description: Keep ROADMAP.md in sync with the Nido GitHub Projects board and the feature-request issues. Use when adding, triaging, labelling, shipping or closing a roadmap item, when asked what is planned or what is next, or when the roadmap table has drifted from the board or the issues.
+description: Keep ROADMAP.md in sync with the CribTracker GitHub Projects board and the feature-request issues. Use when adding, triaging, labelling, shipping or closing a roadmap item, when asked what is planned or what is next, or when the roadmap table has drifted from the board or the issues.
 ---
 
-# Nido Roadmap
+# CribTracker Roadmap
 
 Three things, one source of truth each. This skill is what stops them disagreeing.
 
 | Thing | Source of truth |
 | --- | --- |
 | The design conversation | One issue per capability |
-| The schedule | GitHub Projects board ("Nido Roadmap", project 2) |
+| The schedule | GitHub Projects board ("CribTracker Roadmap", project 2) |
 | The published table in `ROADMAP.md` | **Generated** — never hand-edited |
 
 `ROADMAP.md` only has one generated block, between the `roadmap:start` and
@@ -20,7 +20,7 @@ the *shape* of the roadmap, not for per-item status.
 ## Setup
 
 - Repo: `stewartshea/nido`
-- Board: project **2** (`PVT_kwHOARdzuM4Blknm`), "Nido Roadmap"
+- Board: project **2** (`PVT_kwHOARdzuM4Blknm`), "CribTracker Roadmap"
 - `gh` authenticated with the `project` scope
 
 The script resolves the owner from the git remote, so it is not hardcoded.

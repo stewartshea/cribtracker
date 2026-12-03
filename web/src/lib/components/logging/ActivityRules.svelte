@@ -50,7 +50,7 @@
 			try {
 				const famRes = await familiesAPI.list();
 				const families = famRes.data.families ?? [];
-				const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('nido.defaultFamily') : null;
+				const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('cribtracker.defaultFamily') : null;
 				const active = families.find((f: any) => f.familyId === saved) ?? families[0];
 				if (active) {
 					const m = await familiesAPI.members(active.familyId);
