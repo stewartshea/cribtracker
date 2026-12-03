@@ -190,12 +190,12 @@
 
 <div class="min-h-[80vh] flex flex-col items-center justify-center px-4 py-8">
 	<div class="text-center mb-7">
-		<div class="inline-flex justify-center mb-2"><MascotLogo size={164} /></div>
-		<h1 class="text-4xl font-display font-bold text-ink tracking-tight mb-2">CribTracker</h1>
-		<span class="inline-block px-3.5 py-1 rounded-full bg-primary text-accent text-xs font-bold uppercase tracking-widest shadow-sm">Family &amp; Home Care</span>
+		<div class="inline-flex justify-center mb-2"><MascotLogo size={148} /></div>
+		<h1 class="text-3xl md:text-4xl font-display font-bold text-ink tracking-tight mb-1">CribTracker</h1>
+		<p class="text-sm font-medium text-ink-soft">Family &amp; home care, in one private app</p>
 	</div>
 
-	<div class="w-full max-w-md bg-surface rounded-2xl shadow-soft p-6 md:p-8 border-2 border-line-soft">
+	<div class="w-full max-w-md bg-surface rounded-2xl shadow-soft p-6 md:p-8 border border-line-soft/80">
 		{#if error}
 			<div class="mb-6 bg-danger border border-danger text-danger-text px-4 py-3 rounded-md text-sm"><AlertCircle class="w-4 h-4 inline mr-1 align-[-1px]" aria-hidden="true" />{error}</div>
 		{/if}

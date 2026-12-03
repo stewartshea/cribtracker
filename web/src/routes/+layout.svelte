@@ -114,28 +114,28 @@
 		<div class="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
 	</div>
 {:else}
-	<header class="sticky top-0 z-50 bg-primary border-b-2 border-accent/40 shadow-sm">
-		<div class="mx-auto max-w-6xl px-4 py-2 md:py-3 flex items-center justify-between gap-3">
+	<header class="sticky top-0 z-50 bg-primary border-b border-on-primary/10 shadow-sm">
+		<div class="mx-auto max-w-6xl px-4 py-2.5 md:py-3 flex items-center justify-between gap-3">
 			<div class="flex items-center gap-2.5 min-w-0">
 				<a href={$authStore.isAuthenticated ? $startPageStore : '/'} class="flex items-center gap-2.5 group">
-					<span class="w-9 h-9 rounded-xl bg-primary-hover border-2 border-accent/70 text-accent flex items-center justify-center shadow-sm transition-transform group-hover:scale-105" aria-hidden="true"><BrandMark size={22} /></span>
-					<span class="text-xl md:text-2xl font-display font-semibold text-on-primary tracking-tight">CribTracker</span>
+					<span class="w-9 h-9 rounded-full bg-accent/15 border border-accent/60 text-accent flex items-center justify-center transition-transform group-hover:scale-105" aria-hidden="true"><BrandMark size={20} /></span>
+					<span class="text-lg md:text-xl font-display font-bold text-on-primary tracking-tight">CribTracker</span>
 				</a>
-				<span class="hidden lg:inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent/15 border border-accent/35 text-[11px] font-bold uppercase tracking-wider text-accent">Family &amp; Home Care</span>
+				<span class="hidden lg:inline text-xs font-medium text-on-primary/70 pl-2 border-l border-on-primary/20">Family &amp; home care</span>
 			</div>
 			<div class="flex items-center gap-2.5 md:gap-3">
 				{#if $authStore.isAuthenticated}
-					<nav aria-label="Main" class="hidden md:flex items-center gap-0.5 bg-on-primary/10 border border-on-primary/15 rounded-xl p-1">
+					<nav aria-label="Main" class="hidden md:flex items-center gap-0.5 bg-on-primary/10 rounded-full p-1">
 						{#each PRIMARY_NAV as item (item.id)}
 							{@const active = isNavItemActive(item, currentPath)}
 							{@const isPinned = item.href === $startPageStore}
 							<a
 								href={item.href}
 								aria-current={active ? 'page' : undefined}
-								class="{active ? 'bg-accent text-on-accent shadow-sm' : 'text-on-primary/85 hover:text-on-primary hover:bg-on-primary/10'} relative px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-1.5"
+								class="{active ? 'bg-on-primary/20 text-on-primary shadow-sm' : 'text-on-primary/75 hover:text-on-primary hover:bg-on-primary/10'} relative px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5"
 							>
 								{#if isPinned}
-									<span class="w-1.5 h-1.5 rounded-full {active ? 'bg-primary' : 'bg-accent'} shrink-0" title="Pinned as start page"></span>
+									<span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" title="Pinned as start page"></span>
 								{/if}
 								<span>{item.label}</span>
 								{#if item.id === 'notifications' && $notificationCount > 0}
@@ -148,7 +148,7 @@
 				<ThemePicker />
 				{#if $authStore.isAuthenticated}
 					<div class="relative">
-						<button type="button" on:click={() => (showAccountMenu = !showAccountMenu)} class="w-11 h-11 rounded-full bg-accent text-on-accent border-2 border-on-primary/20 shadow-sm flex items-center justify-center font-display font-semibold text-base">
+						<button type="button" on:click={() => (showAccountMenu = !showAccountMenu)} class="w-10 h-10 rounded-full bg-accent text-on-accent shadow-sm flex items-center justify-center font-display font-bold text-sm">
 							{$authStore.user?.firstName?.[0] || 'U'}
 						</button>
 						{#if showAccountMenu}

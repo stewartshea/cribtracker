@@ -1,54 +1,47 @@
-/* Self-hosted brand fonts: Fredoka for display headings (echoing the chunky
-   rounded CribTracker logo) and Inter for crisp body text. Self-hosted rather
-   than fetched from a CDN: CribTracker is a privacy-first tool and its docs
-   should not phone a third party. */
+/* Self-hosted brand fonts: Plus Jakarta Sans for warm, grown-up display
+   headings and Inter for crisp body text. Self-hosted rather than fetched
+   from a CDN: CribTracker is a privacy-first tool and its docs should not
+   phone a third party. */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
-@import '@fontsource/fredoka/500.css';
-@import '@fontsource/fredoka/600.css';
-@import '@fontsource/fredoka/700.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
 
 /*
  * CribTracker brand tokens, derived from the client's default `crib` palette
  * (`web/src/app.css`) and the mascot logo so the docs never drift from the app.
  *
  *   ink      #241B18   primary   #1F5E56 (Crib Teal)
- *   page     #FBF7F0   gold      #F4C152 (Sun Gold)
+ *   page     #F4EFE6   gold      #E5AD3B (Warm Sun Gold)
  *   surface  #FFFDF9   coral     #E76F51 (Roof Coral)
- *
- * Contrast is deliberate, not incidental:
- *   - Light mode uses Deep Crib Teal `#1F5E56` for links/eyebrows/accents
- *     (~7.5:1 on `#FBF7F0`), while Sun Gold `#F4C152` carries decorative rules
- *     and filled badges behind dark espresso ink.
- *   - Dark mode lifts accents to Sun Gold `#F4C152` (~11:1 on `#1A1615`) and
- *     soft teal `#52B8AA` (~8.3:1).
  */
 
 :root {
 	--ct-ink: #241b18;
-	--ct-ink-soft: #66544c;
-	--ct-page: #fbf7f0;
+	--ct-ink-soft: #6e5b52;
+	--ct-page: #f4efe6;
 	--ct-surface: #fffdf9;
 	--ct-primary: #1f5e56;
 	--ct-primary-hover: #174a44;
 	--ct-accent: #1f5e56;
-	--ct-gold: #f4c152;
-	--ct-accent-soft: #fdf0cf;
-	--ct-line: #c7b6a6;
-	--ct-line-soft: #e6dacb;
+	--ct-gold: #e5ad3b;
+	--ct-accent-soft: #faf0d7;
+	--ct-line: #ccbfae;
+	--ct-line-soft: #e4dacb;
 	--ct-link: #1f5e56;
 	--ct-link-hover: #174a44;
 	--ct-alert: #c84a32; /* roof coral-red: irreversible-action callouts */
 
 	--ct-card: var(--ct-surface);
-	--ct-card-shadow: 0 1px 2px rgb(36 27 24 / 0.05), 0 4px 16px rgb(36 27 24 / 0.07);
-	--ct-card-radius: 0.85rem;
+	--ct-card-shadow: 0 4px 14px rgb(36 27 24 / 0.055), 0 1px 2px rgb(36 27 24 / 0.035);
+	--ct-card-radius: 1rem;
 
-	/* Starlight font slots: Inter for body, Fredoka for display headings. */
+	/* Starlight font slots: Inter for body, Plus Jakarta Sans for display headings. */
 	--sl-font: 'Inter', ui-sans-serif, system-ui, sans-serif;
-	--ct-font-display: 'Fredoka', 'Avenir Next', ui-rounded, system-ui, sans-serif;
+	--ct-font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 	--sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
 	--sl-content-width: 52rem;
@@ -61,37 +54,34 @@
 [data-theme='dark'] {
 	color-scheme: dark;
 
-	/* Starlight names these from the dark theme's perspective: `black` is the
-	   page background (--sl-color-bg aliases it), `white` is the anti-page used
-	   for inverted surfaces and text on dark fills. */
-	--sl-color-black: #1a1615; /* page: deep logo espresso */
-	--sl-color-white: #fbf6ee; /* anti-page: warm cream */
-	--sl-color-gray-1: #fbf6ee; /* body & headings */
+	--sl-color-black: #1b1716; /* page: deep warm espresso */
+	--sl-color-white: #faf5ed; /* anti-page: warm cream */
+	--sl-color-gray-1: #faf5ed; /* body & headings */
 	--sl-color-gray-2: #d6c8be;
 	--sl-color-gray-3: #a8968b;
 	--sl-color-gray-4: #6e5e55;
-	--sl-color-gray-5: #423732;
-	--sl-color-gray-6: #241e1c; /* nav + sidebar */
+	--sl-color-gray-5: #3e3430;
+	--sl-color-gray-6: #25201e; /* nav + sidebar */
 
-	--sl-color-accent-high: #f4c152; /* sun gold: ~11:1 on dark espresso */
+	--sl-color-accent-high: #e8b84b; /* warm sun gold */
 	--sl-color-accent: #52b8aa; /* bright crib teal */
-	--sl-color-accent-low: #143e39; /* midnight teal fill */
+	--sl-color-accent-low: #17453f; /* midnight teal fill */
 
-	--ct-card: #241e1c;
-	--ct-card-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 16px rgb(0 0 0 / 0.28);
-	--ct-ink: #fbf6ee;
-	--ct-ink-soft: #c4b5ab;
-	--ct-page: #1a1615;
-	--ct-surface: #241e1c;
-	--ct-primary: #143e39;
-	--ct-primary-hover: #1b524b;
-	--ct-accent: #f4c152;
+	--ct-card: #25201e;
+	--ct-card-shadow: 0 4px 16px rgb(0 0 0 / 0.32), 0 1px 2px rgb(0 0 0 / 0.25);
+	--ct-ink: #faf5ed;
+	--ct-ink-soft: #c2b3a9;
+	--ct-page: #1b1716;
+	--ct-surface: #25201e;
+	--ct-primary: #17453f;
+	--ct-primary-hover: #1e5850;
+	--ct-accent: #e8b84b;
 	--ct-accent-soft: #3a3019;
 	--ct-line: #6e5e55;
-	--ct-line-soft: #423732;
+	--ct-line-soft: #3e3430;
 	--ct-link: #52b8aa;
-	--ct-link-hover: #f4c152;
-	--ct-alert: #f08a73; /* lifted coral for dark espresso: ~7:1 */
+	--ct-link-hover: #e8b84b;
+	--ct-alert: #f08a73;
 }
 
 /* --------------------------------------------------------------- light --- */
@@ -99,18 +89,18 @@
 [data-theme='light'] {
 	color-scheme: light;
 
-	--sl-color-black: #fbf7f0; /* page = warm cream */
+	--sl-color-black: #f4efe6; /* page = warm sand */
 	--sl-color-white: #241b18; /* anti-page = espresso ink */
 	--sl-color-gray-1: #241b18; /* headings */
 	--sl-color-gray-2: #4f4039; /* body text */
 	--sl-color-gray-3: #7d695f;
 	--sl-color-gray-4: #b5a395;
-	--sl-color-gray-5: #e6dacb;
-	--sl-color-gray-6: #f5efe3; /* nav + sidebar */
+	--sl-color-gray-5: #e4dacb;
+	--sl-color-gray-6: #ece5d8; /* nav + sidebar */
 
-	--sl-color-accent-high: #1f5e56; /* crib teal: ~7.5:1 on warm cream */
+	--sl-color-accent-high: #1f5e56; /* crib teal: ~7.5:1 on warm sand */
 	--sl-color-accent: #1f5e56;
-	--sl-color-accent-low: #fdf0cf; /* warm sunbeam soft fill */
+	--sl-color-accent-low: #faf0d7; /* warm sunbeam soft fill */
 
 	--ct-card: #fffdf9;
 	--ct-accent: #1f5e56;
@@ -120,7 +110,7 @@
 
 /* --------------------------------------------------------- brand type --- */
 
-/* Fredoka display voice for headings and brand chrome, matching the app. */
+/* Plus Jakarta Sans display voice for headings and brand chrome, matching the app. */
 h1,
 h2,
 h3,
@@ -133,15 +123,15 @@ h6,
 .card .title,
 .hero .tagline {
 	font-family: var(--ct-font-display);
-	font-weight: 600;
-	letter-spacing: -0.015em;
+	font-weight: 700;
+	letter-spacing: -0.02em;
 }
 
 .site-title,
 .sidebar-title {
 	font-family: var(--ct-font-display);
-	font-weight: 600;
-	letter-spacing: -0.01em;
+	font-weight: 700;
+	letter-spacing: -0.02em;
 }
 
 /* Sun-gold hairline under the H1, echoing the logo accent. */
