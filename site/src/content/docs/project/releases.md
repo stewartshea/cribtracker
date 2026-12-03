@@ -12,7 +12,7 @@ reads them, so they cannot disagree with a release.
 ## What a release is
 
 A release is a tag on `main`, cut by hand from the `Release` workflow in the
-[repository](https://github.com/stewartshea/nido). It is not on a
+[repository](https://github.com/stewartshea/cribtracker). It is not on a
 schedule: a release is a claim that this commit is safe against someone's
 family data, and that is not a judgement a cron should make unattended.
 
@@ -20,7 +20,7 @@ Cutting one does five things, in order:
 
 1. Tags the commit `v<date>` and creates a GitHub Release whose notes are
    generated from the pull requests merged since the previous tag.
-2. Builds and publishes `ghcr.io/stewartshea/nido/{api,web}:v<date>` — an
+2. Builds and publishes `ghcr.io/stewartshea/cribtracker/{api,web}:v<date>` — an
    immutable pair of images — and moves `:latest` to it.
 3. Waits for those images to exist in the registry.
 4. Pins the hosted instance's manifests to the tag, in a separate
@@ -73,7 +73,7 @@ makes a rollback honest rather than approximate.
 ## Release notes
 
 There is no `CHANGELOG.md`. The notes on the
-[releases page](https://github.com/stewartshea/nido/releases) are generated from
+[releases page](https://github.com/stewartshea/cribtracker/releases) are generated from
 merged pull-request titles, deliberately: a hand-kept changelog drifts the
 moment someone forgets, and a stale changelog looks authoritative while being
 wrong.

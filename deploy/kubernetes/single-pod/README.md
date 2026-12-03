@@ -1,4 +1,4 @@
-# Nido — Kubernetes, single pod
+# CribTracker — Kubernetes, single pod
 
 The lightest possible deployment: **one Deployment pod with two containers**
 (`api` and `web`) sharing the pod's network namespace and the `nido-data`

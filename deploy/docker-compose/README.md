@@ -1,4 +1,4 @@
-# Nido — Docker Compose
+# CribTracker — Docker Compose
 
 A self-contained Compose deployment: the API and the web client behind the
 same network, with the SQLite DB + encrypted uploads persisted on a named volume.
@@ -49,7 +49,7 @@ so this compose files points `build.context` at the corresponding subfolder.
   NIDO_BACKUP_PASSPHRASE="optional-archive-password" docker run --rm \
     -e NIDO_MASTER_KEY="$(grep NIDO_MASTER_KEY .env | cut -d= -f2)" \
     -v nido-data:/data -v nido-backups:/backups \
-    nido/api:latest node dist/backup-cli.js backup --keep 14
+    ghcr.io/stewartshea/cribtracker/api:latest node dist/backup-cli.js backup --keep 14
   ```
   Restore: `node dist/backup-cli.js restore --archive /path/to/archive.tar.gz`
   (stop the API first). See `Docker.md` → Backups for the full story, including
@@ -68,7 +68,7 @@ Three tiers, and the difference is the point:
 - `ghcr.io/<owner>/<repo>/{api|web}:v<date>` — a release, published by the
   `Release` workflow. Immutable. **Pin this.**
 - `ghcr.io/<owner>/<repo>/{api|web}:latest` — the newest release. Fine for
-  trying Nido; it moves.
+  trying CribTracker; it moves.
 - `ghcr.io/<owner>/<repo>/{api|web}:sha-<commit>` — every build, by commit.
 
 To pull those instead of building locally, set the compose file to reference

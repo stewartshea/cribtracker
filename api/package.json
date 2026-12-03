@@ -1,7 +1,7 @@
 {
   "name": "@nido/api",
   "version": "0.1.0",
-  "description": "Backend API service for the Nido app",
+  "description": "Backend API service for CribTracker",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -16,7 +16,7 @@
     "db:restore": "node dist/backup-cli.js restore"
   },
   "keywords": [
-    "nido",
+    "cribtracker",
     "api",
     "hono",
     "typescript"
@@ -25,13 +25,13 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/stewartshea/nido.git",
+    "url": "git+https://github.com/stewartshea/cribtracker.git",
     "directory": "api"
   },
   "bugs": {
-    "url": "https://github.com/stewartshea/nido/issues"
+    "url": "https://github.com/stewartshea/cribtracker/issues"
   },
-  "homepage": "https://github.com/stewartshea/nido#readme",
+  "homepage": "https://github.com/stewartshea/cribtracker#readme",
   "engines": {
     "node": ">=22"
   },

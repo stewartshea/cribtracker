@@ -17,7 +17,7 @@ spec:
       # no readiness dance, no second image containing the API.
       initContainers:
         - name: snapshot
-          image: nido/api:latest
+          image: ghcr.io/stewartshea/cribtracker/api:latest
           imagePullPolicy: IfNotPresent
           command:
             - node

@@ -70,8 +70,8 @@ providers (a small address book), and per-category schedule templates.
 ## Quick start
 
 ```bash
-git clone https://github.com/stewartshea/nido.git
-cd nido
+git clone https://github.com/stewartshea/cribtracker.git
+cd cribtracker
 ./scripts/init-env.sh   # writes .env with freshly generated secrets
 docker compose up -d
 ```
@@ -179,7 +179,7 @@ This creates a test family with credentials:
 - **Password:** `TestPass123!`
 
 The same account is seeded into every pull-request preview, so the credentials
-above work on `pr-<number>.previews.dev.nido-app.ca` too. The seeder is
+above work on `pr-<number>.previews.dev.cribtracker.ca` too. The seeder is
 idempotent: a redeploy leaves an already-seeded database alone rather than
 duplicating records, and deleting the data directory is how you start over.
 
@@ -254,7 +254,7 @@ Every pull request gets a preview: a real deployment of the branch, in the
 cluster, with a database of its own, at
 
 ```
-https://pr-<number>.previews.dev.nido-app.ca
+https://pr-<number>.previews.dev.cribtracker.ca
 ```
 
 Both tiers are deployed, so a change can be exercised end to end before it
@@ -301,7 +301,7 @@ Roadmap lives in a GitHub Projects board, not in this file, so it cannot drift
 from the issues that actually describe the work.
 
 - **Roadmap board:** https://github.com/users/stewartshea/projects/2
-- **Open feature requests:** https://github.com/stewartshea/nido/issues?q=is%3Aissue+is%3Aopen+label%3A%22feature+request%22
+- **Open feature requests:** https://github.com/stewartshea/cribtracker/issues?q=is%3Aissue+is%3Aopen+label%3A%22feature+request%22
 - **Conventions and current direction:** [`ROADMAP.md`](ROADMAP.md)
 
 Feature requests are GitHub issues labelled `feature request`. Anything labelled
@@ -313,7 +313,7 @@ Two directions at the moment: making the family tracking loop trustworthy, and
 the HOME modules ([PRD](docs/home-modules-prd.md)) — the registry, meters,
 schedules, and the maintenance log are in; documents/OCR, service providers,
 and templates are next. The
-[inventory management](https://github.com/stewartshea/nido/issues/11) work —
+[inventory management](https://github.com/stewartshea/cribtracker/issues/11) work —
 where stock is consumed by events you already record, and runout is forecast
 ahead of time — feeds the maintenance log, which consumes stock itself.
 

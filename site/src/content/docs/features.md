@@ -267,7 +267,7 @@ tracking → Weekly upcoming reminders**.
 ## Home
 
 The same care loop, past the baby stage — the HOME modules, built in the open
-([PRD](https://github.com/stewartshea/nido/blob/main/docs/home-modules-prd.md)).
+([PRD](https://github.com/stewartshea/cribtracker/blob/main/docs/home-modules-prd.md)).
 
 - **Homes** — the residences themselves: address, timezone, who lives there,
   a picture. The first thing every other home record scopes to.

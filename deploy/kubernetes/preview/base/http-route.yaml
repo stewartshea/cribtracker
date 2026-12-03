@@ -7,7 +7,7 @@ metadata:
   # No external-dns.kubernetes.io/hostname annotation, on purpose.
   #
   # external-dns would try to own this hostname's DNS record. It does not
-  # need to: a single wildcard A record, *.previews.dev.nido-app.ca, already
+  # need to: a single wildcard A record, *.previews.dev.cribtracker.ca, already
   # resolves every preview hostname to the Traefik LoadBalancer, so a new
   # preview URL works the moment its namespace exists instead of after a DNS
   # propagation delay. Leaving the annotation off also keeps external-dns

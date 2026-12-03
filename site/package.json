@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Documentation and product site for Nido — a self-hosted newborn and infant tracker.",
+  "description": "Documentation and product site for CribTracker — a self-hosted family and home care tracker.",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",

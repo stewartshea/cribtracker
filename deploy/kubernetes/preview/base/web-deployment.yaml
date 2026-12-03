@@ -30,7 +30,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: web
-          image: ghcr.io/stewartshea/nido/web:dev
+          image: ghcr.io/stewartshea/cribtracker/web:dev
           # The tag is replaced per PR with an immutable sha-<commit> tag, so
           # there is nothing to re-resolve on start.
           imagePullPolicy: IfNotPresent

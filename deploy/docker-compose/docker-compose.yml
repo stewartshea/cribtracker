@@ -3,10 +3,14 @@ services:
     build:
       context: ../../
       dockerfile: api/Dockerfile
-    image: nido/api:latest
+    image: ghcr.io/stewartshea/cribtracker/api:latest
     ports:
       - "3000:3000"
     environment:
+      # NIDO_* names are kept here so existing Compose installs keep working and
+      # .env interpolation does not break on upgrade. Each CRIBTRACKER_* variable
+      # is also supported and falls back to its NIDO_* spelling (CRIBTRACKER_*
+      # wins when both are set), so you can migrate .env at your own pace.
       # Required. Encrypts every per-family database via HKDF-SHA256; unset
       # would fall back to a hardcoded key that is public in this repo.
       # Generate with: openssl rand -hex 32
@@ -39,7 +43,7 @@ services:
     build:
       context: ../../
       dockerfile: web/Dockerfile
-    image: nido/web:latest
+    image: ghcr.io/stewartshea/cribtracker/web:latest
     ports:
       - "3001:3001"
     environment:

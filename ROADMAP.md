@@ -5,7 +5,7 @@ board**, the **detail lives in the issues**, and the table below is generated fr
 that board by `scripts/roadmap-sync.mjs` so it cannot quietly disagree with them.
 
 - **Board:** https://github.com/users/stewartshea/projects/2
-- **Open feature requests:** https://github.com/stewartshea/nido/issues?q=is%3Aissue+is%3Aopen+label%3A%22feature+request%22
+- **Open feature requests:** https://github.com/stewartshea/cribtracker/issues?q=is%3Aissue+is%3Aopen+label%3A%22feature+request%22
 
 ## Roadmap items
 
@@ -14,23 +14,23 @@ that board by `scripts/roadmap-sync.mjs` so it cannot quietly disagree with them
 
 | Issue | Capability | Status | Priority | Area |
 | --- | --- | --- | --- | --- |
-| [17](https://github.com/stewartshea/nido/issues/17) | Feature: quick-select which person the dashboard is showing | In Progress | P1-High | Family tracking |
-| [20](https://github.com/stewartshea/nido/issues/20) | Feature: tracking templates per life stage (infant, child, adult) | Done | P1-High | Family tracking |
-| [22](https://github.com/stewartshea/nido/issues/22) | Feature: high availability for the data tier (survive node loss and rolling deploys) | Todo | P1-High | Platform |
-| [11](https://github.com/stewartshea/nido/issues/11) | Feature: inventory management system (family + home categories) | Done | P2-Medium | Home and inventory |
-| [18](https://github.com/stewartshea/nido/issues/18) | Feature: pet tracking (grooming, vet visits, vaccinations, medication) | In Progress | P2-Medium | Family tracking |
-| [19](https://github.com/stewartshea/nido/issues/19) | Feature: attachments on records and profiles | Todo | P2-Medium | Platform |
-| [21](https://github.com/stewartshea/nido/issues/21) | Feature: adult tracking (medication, appointments, immunisations, vitals) | Done | P2-Medium | Family tracking |
-| [65](https://github.com/stewartshea/nido/issues/65) | Feature: HOME module — home asset registry (new first-class entity) | Todo | P2-Medium | Home and inventory |
-| [66](https://github.com/stewartshea/nido/issues/66) | Feature: HOME module — meters (odometer & usage-hours), time+distance+hours triggers | Todo | P2-Medium | Home and inventory |
-| [67](https://github.com/stewartshea/nido/issues/67) | Feature: HOME module — schedules, seasonal windows, and the What's-due view | Todo | P2-Medium | Home and inventory |
-| [68](https://github.com/stewartshea/nido/issues/68) | Feature: HOME module — maintenance log, cost rollups & seasonal checklist instances | Todo | P2-Medium | Home and inventory |
-| [69](https://github.com/stewartshea/nido/issues/69) | Feature: HOME module — documents, manuals & best-effort OCR | Todo | P2-Medium | Home and inventory |
-| [70](https://github.com/stewartshea/nido/issues/70) | Feature: HOME module — service providers (family address book) | Todo | P2-Medium | Home and inventory |
-| [71](https://github.com/stewartshea/nido/issues/71) | Feature: HOME module — category templates & the add-an-asset populate moment | Todo | P2-Medium | Home and inventory |
-| [74](https://github.com/stewartshea/nido/issues/74) | Feature: HOME module — home scoping for assets (home_id) + the real Homes card on /home | Todo | P2-Medium | Home and inventory |
-| [76](https://github.com/stewartshea/nido/issues/76) | Feature: HOME — homes management (create/edit/delete residences, pictures) | Todo | P2-Medium | Home and inventory |
-| [13](https://github.com/stewartshea/nido/issues/13) | Feature: formal release strategy (versioning, changelog, tagging) | Done | P3-Low | Platform |
+| [17](https://github.com/stewartshea/cribtracker/issues/17) | Feature: quick-select which person the dashboard is showing | In Progress | P1-High | Family tracking |
+| [20](https://github.com/stewartshea/cribtracker/issues/20) | Feature: tracking templates per life stage (infant, child, adult) | Done | P1-High | Family tracking |
+| [22](https://github.com/stewartshea/cribtracker/issues/22) | Feature: high availability for the data tier (survive node loss and rolling deploys) | Todo | P1-High | Platform |
+| [11](https://github.com/stewartshea/cribtracker/issues/11) | Feature: inventory management system (family + home categories) | Done | P2-Medium | Home and inventory |
+| [18](https://github.com/stewartshea/cribtracker/issues/18) | Feature: pet tracking (grooming, vet visits, vaccinations, medication) | In Progress | P2-Medium | Family tracking |
+| [19](https://github.com/stewartshea/cribtracker/issues/19) | Feature: attachments on records and profiles | Todo | P2-Medium | Platform |
+| [21](https://github.com/stewartshea/cribtracker/issues/21) | Feature: adult tracking (medication, appointments, immunisations, vitals) | Done | P2-Medium | Family tracking |
+| [65](https://github.com/stewartshea/cribtracker/issues/65) | Feature: HOME module — home asset registry (new first-class entity) | Todo | P2-Medium | Home and inventory |
+| [66](https://github.com/stewartshea/cribtracker/issues/66) | Feature: HOME module — meters (odometer & usage-hours), time+distance+hours triggers | Todo | P2-Medium | Home and inventory |
+| [67](https://github.com/stewartshea/cribtracker/issues/67) | Feature: HOME module — schedules, seasonal windows, and the What's-due view | Todo | P2-Medium | Home and inventory |
+| [68](https://github.com/stewartshea/cribtracker/issues/68) | Feature: HOME module — maintenance log, cost rollups & seasonal checklist instances | Todo | P2-Medium | Home and inventory |
+| [69](https://github.com/stewartshea/cribtracker/issues/69) | Feature: HOME module — documents, manuals & best-effort OCR | Todo | P2-Medium | Home and inventory |
+| [70](https://github.com/stewartshea/cribtracker/issues/70) | Feature: HOME module — service providers (family address book) | Todo | P2-Medium | Home and inventory |
+| [71](https://github.com/stewartshea/cribtracker/issues/71) | Feature: HOME module — category templates & the add-an-asset populate moment | Todo | P2-Medium | Home and inventory |
+| [74](https://github.com/stewartshea/cribtracker/issues/74) | Feature: HOME module — home scoping for assets (home_id) + the real Homes card on /home | Todo | P2-Medium | Home and inventory |
+| [76](https://github.com/stewartshea/cribtracker/issues/76) | Feature: HOME — homes management (create/edit/delete residences, pictures) | Todo | P2-Medium | Home and inventory |
+| [13](https://github.com/stewartshea/cribtracker/issues/13) | Feature: formal release strategy (versioning, changelog, tagging) | Done | P3-Low | Platform |
 
 <!-- drift:start -->
 **In sync?** No. These need attention:

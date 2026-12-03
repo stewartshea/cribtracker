@@ -17,8 +17,8 @@ spec:
     spec:
       containers:
         - name: api
-          # Replace with your registry image, e.g. ghcr.io/you/nido-api:latest
-          image: nido/api:latest
+          # Replace with your registry image, e.g. ghcr.io/you/cribtracker-api:latest
+          image: ghcr.io/stewartshea/cribtracker/api:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -47,7 +47,7 @@ spec:
             - name: SIGNUP_ENABLED
               value: ""
             # Base URL used in emailed links (verify / reset). Use the public
-            # origin, e.g. https://nido.example.com, not localhost.
+            # origin, e.g. https://cribtracker.example.com, not localhost.
             - name: PUBLIC_URL
               value: "http://localhost:3001"
             # Log verbosity: debug | info | warn | error | silent.
@@ -81,8 +81,8 @@ spec:
               cpu: 500m
               memory: 512Mi
         - name: web
-          # Replace with your registry image, e.g. ghcr.io/you/nido-web:latest
-          image: nido/web:latest
+          # Replace with your registry image, e.g. ghcr.io/you/cribtracker-web:latest
+          image: ghcr.io/stewartshea/cribtracker/web:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3001

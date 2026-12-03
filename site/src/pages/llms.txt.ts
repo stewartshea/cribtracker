@@ -17,7 +17,7 @@ const BODY = `# CribTracker
 - License: Apache-2.0. Free forever, self-hosted or hosted, with no feature withheld.
 - Data: one SQLCipher-encrypted SQLite file per family; the file is the tenant boundary.
 - Agent access: an embedded MCP server at POST /mcp (Streamable HTTP), authenticated with an opaque per-family token. CribTracker runs no model; the agent is a client you run.
-- Source: https://github.com/stewartshea/nido
+- Source: https://github.com/stewartshea/cribtracker
 
 ## Docs
 

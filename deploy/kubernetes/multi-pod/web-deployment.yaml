@@ -17,8 +17,8 @@ spec:
     spec:
       containers:
         - name: web
-          # Replace with your registry image, e.g. ghcr.io/you/nido-web:latest
-          image: nido/web:latest
+          # Replace with your registry image, e.g. ghcr.io/you/cribtracker-web:latest
+          image: ghcr.io/stewartshea/cribtracker/web:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3001

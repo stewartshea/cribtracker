@@ -19,7 +19,7 @@ the *shape* of the roadmap, not for per-item status.
 
 ## Setup
 
-- Repo: `stewartshea/nido`
+- Repo: `stewartshea/cribtracker`
 - Board: project **2** (`PVT_kwHOARdzuM4Blknm`), "CribTracker Roadmap"
 - `gh` authenticated with the `project` scope
 

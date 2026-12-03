@@ -1,6 +1,6 @@
-# Nido — Kubernetes (lightweight)
+# CribTracker — Kubernetes (lightweight)
 
-Minimal, readable Kubernetes manifests for running Nido on a lightweight
+Minimal, readable Kubernetes manifests for running CribTracker on a lightweight
 cluster (k3s, k3d, kind, minikube, etc.). Everything lives in the `nido`
 namespace. Two layout options are provided.
 
@@ -42,8 +42,9 @@ each option folder so every option applies cleanly on its own.
 
 ## Prerequisites
 - A cluster and `kubectl` configured.
-- Images in a registry your cluster can pull. Replace `nido/api:latest` /
-  `nido/web:latest` with your own, or use `k3d image import` /
+- Images in a registry your cluster can pull. Replace
+  `ghcr.io/stewartshea/cribtracker/api:latest` /
+  `ghcr.io/stewartshea/cribtracker/web:latest` with your own, or use `k3d image import` /
   `minikube image load` for locally built images.
 
 ## Images built by CI
@@ -57,7 +58,7 @@ Three tiers, and the difference matters for a cluster you keep running:
 - `ghcr.io/<owner>/<repo>/{api|web}:v<date>` — a release, cut by the `Release`
   workflow. Immutable. **Pin this.**
 - `ghcr.io/<owner>/<repo>/{api|web}:latest` — the newest release. Convenient for
-  trying Nido; it moves.
+  trying CribTracker; it moves.
 - `ghcr.io/<owner>/<repo>/{api|web}:sha-<commit>` — every build, by commit.
 
 Point the manifests at those images (and configure the cluster with an image
@@ -74,7 +75,7 @@ image: ghcr.io/<owner>/<repo>/api:v<date>
   and everyone else is demoted. If unset, the **first registered user** becomes
   the admin. Set it in the api container's env or via the `nido` secret.
 - **Email base URL**: set `PUBLIC_URL` on the api service to the **public
-  origin** (e.g. `https://nido.example.com`) so verification / password-reset
+  origin** (e.g. `https://cribtracker.example.com`) so verification / password-reset
   links email the real site, not `localhost`.
 - **API URL for the web client**: the client calls the API **same-origin**
   (`/api/v1`); the web server proxies `/api` to the API via
@@ -201,7 +202,7 @@ docker run --rm -it \
   -e NIDO_DATA_DIR=/data -e NIDO_BLOB_DIR=/data/blobs \
   -e NIDO_BACKUP_DIR=/backups \
   -v nido-data:/data -v nido-backups:/backups \
-  nido/api:latest node dist/backup-cli.js backup --keep 14
+  ghcr.io/stewartshea/cribtracker/api:latest node dist/backup-cli.js backup --keep 14
 ```
 
 The volume is currently `ReadWriteOnce` (one writer). The CronJob mounts it
@@ -229,7 +230,7 @@ database, and only then swaps it into place):
 docker run --rm -it \
   -e NIDO_MASTER_KEY=... -e NIDO_DATA_DIR=/data-restore \
   -v "$(pwd)/archive.tar.gz":/archive.tar.gz \
-  nido/api:latest node dist/backup-cli.js restore --archive /archive.tar.gz
+  ghcr.io/stewartshea/cribtracker/api:latest node dist/backup-cli.js restore --archive /archive.tar.gz
 ```
 
 Stop the API first, and back up the current live volume before overwriting.

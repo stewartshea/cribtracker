@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROADMAP = join(REPO_ROOT, 'ROADMAP.md');
-const PROJECT_NUMBER = process.env.NIDO_ROADMAP_PROJECT ?? '2';
+const PROJECT_NUMBER = process.env.CRIBTRACKER_ROADMAP_PROJECT ?? process.env.NIDO_ROADMAP_PROJECT ?? '2';
 const START = '<!-- roadmap:start -->';
 const END = '<!-- roadmap:end -->';
 const CHECK_ONLY = process.argv.includes('--check');
@@ -45,7 +45,9 @@ function ghJson(args) {
 
 /** Owner login, taken from the origin remote so it is not hardcoded twice. */
 function ownerFromRemote() {
-	if (process.env.NIDO_ROADMAP_OWNER) return process.env.NIDO_ROADMAP_OWNER;
+	if (process.env.CRIBTRACKER_ROADMAP_OWNER || process.env.NIDO_ROADMAP_OWNER) {
+		return process.env.CRIBTRACKER_ROADMAP_OWNER || process.env.NIDO_ROADMAP_OWNER;
+	}
 	try {
 		const url = gh(['repo', 'view', '--json', 'owner', '--jq', '.owner.login']);
 		if (url.trim()) return url.trim();
@@ -63,7 +65,7 @@ const owner = ownerFromRemote();
 // Put a labelled issue on the board, so the drift advice below is actionable
 // rather than just telling the reader to go and do it by hand.
 if (ADD_ISSUE) {
-	const url = `https://github.com/stewartshea/nido/issues/${ADD_ISSUE}`;
+	const url = `https://github.com/stewartshea/cribtracker/issues/${ADD_ISSUE}`;
 	const added = ghJson(['project', 'item-add', PROJECT_NUMBER, '--owner', owner, '--url', url, '--format', 'json']);
 	console.log(`Added #${ADD_ISSUE} to the board (${added.id}). To set its fields, look up the ids:`);
 	console.log(`  gh project field-list ${PROJECT_NUMBER} --owner ${owner} --format json`);
@@ -134,7 +136,7 @@ const rows = board
 	})
 	.map((i) => {
 		const n = i.content.number;
-		const url = i.content.url ?? `https://github.com/stewartshea/nido/issues/${n}`;
+		const url = i.content.url ?? `https://github.com/stewartshea/cribtracker/issues/${n}`;
 		return `| [${cell(n)}](${url}) | ${esc(i.title)} | ${cell(i.status)} | ${cell(i.priority)} | ${cell(i.area)} |`;
 	});
 

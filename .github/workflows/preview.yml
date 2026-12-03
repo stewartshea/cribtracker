@@ -66,7 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE_TAG="sha-${HEAD_SHA:0:12}"
-          for image in ghcr.io/stewartshea/nido/api ghcr.io/stewartshea/nido/web; do
+          REPO_LOWER="$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')"
+          for image in "ghcr.io/${REPO_LOWER}/api" "ghcr.io/${REPO_LOWER}/web"; do
             for attempt in $(seq 1 60); do
               if docker manifest inspect "$image:$IMAGE_TAG" >/dev/null 2>&1; then
                 echo "$image:$IMAGE_TAG is in the registry"

@@ -35,7 +35,7 @@ spec:
           effect: NoSchedule
       containers:
       - name: api
-        image: ghcr.io/stewartshea/nido/api:dev
+        image: ghcr.io/stewartshea/cribtracker/api:dev
         # The tag is replaced per PR with an immutable sha-<commit> tag, so
         # there is nothing to re-resolve. Always would mean a registry round
         # trip on every pod start for no benefit.

@@ -4,7 +4,7 @@ A preview is a real deployment of a pull request, in the cluster, with a
 database of its own:
 
 ```
-https://pr-42.previews.dev.nido-app.ca
+https://pr-42.previews.dev.cribtracker.ca
 ```
 
 Both tiers are deployed — the API and the web tier — so a change can be
@@ -76,20 +76,20 @@ mail server, and the namespace is deleted when the pull request closes.
 
 ## The hostname
 
-`nido-pr-<number>` namespaces are reached at `pr-<number>.previews.dev.nido-app.ca`
+`nido-pr-<number>` namespaces are reached at `pr-<number>.previews.dev.cribtracker.ca`
 and are covered by two wildcards, both created once and not per pull request:
 
-- `*.previews.dev.nido-app.ca` — a DNS A record pointing at the Traefik
+- `*.previews.dev.cribtracker.ca` — a DNS A record pointing at the Traefik
   LoadBalancer. The preview HTTPRoutes deliberately carry **no**
   `external-dns.kubernetes.io/hostname` annotation, so external-dns never
   manages a record per pull request and a new preview URL resolves the
   instant its namespace exists.
-- `*.previews.dev.nido-app.ca` — a wildcard certificate on the shared
+- `*.previews.dev.cribtracker.ca` — a wildcard certificate on the shared
   Traefik Gateway. One certificate covers every preview, so opening a
   preview costs no ACME issuance and cannot hit a rate limit.
 
-A wildcard matches exactly one label, so `pr-42.previews.dev.nido-app.ca`
-works and `a.b.previews.dev.nido-app.ca` does not. A pull request number is
+A wildcard matches exactly one label, so `pr-42.previews.dev.cribtracker.ca`
+works and `a.b.previews.dev.cribtracker.ca` does not. A pull request number is
 the only thing that goes in a preview hostname.
 
 The cluster side of this — the wildcard certificate, the ServiceAccount the

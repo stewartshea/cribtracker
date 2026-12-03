@@ -97,19 +97,19 @@ a version you can depend on. Pin a release tag instead:
 
 ```yaml
 api:
-  image: ghcr.io/stewartshea/nido/api:v2026.10.26
+  image: ghcr.io/stewartshea/cribtracker/api:v2026.10.26
 web:
-  image: ghcr.io/stewartshea/nido/web:v2026.10.26
+  image: ghcr.io/stewartshea/cribtracker/web:v2026.10.26
 ```
 
 To see what has been released:
 
 ```bash
-gh release list --repo stewartshea/nido
-gh release view <tag> --repo stewartshea/nido
+gh release list --repo stewartshea/cribtracker
+gh release view <tag> --repo stewartshea/cribtracker
 ```
 
-Or read the [releases page](https://github.com/stewartshea/nido/releases). The
+Or read the [releases page](https://github.com/stewartshea/cribtracker/releases). The
 notes are generated from merged pull requests, so when a release's changes
 touch the database, read the migration itself rather than relying on the
 summary — see [Releases](../project/releases/#release-notes).

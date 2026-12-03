@@ -52,9 +52,12 @@ function parseArgs(argv) {
   return args;
 }
 
-// Any nido image reference — :tag or @digest — on one `image:` line.
+// Any nido/cribtracker image reference — :tag or @digest — on one `image:` line.
+// Matches both legacy `nido` and new `cribtracker` paths so the first release
+// after the repository rename migrates ovh-flux manifests automatically.
+const TARGET_REPO = (process.env.GITHUB_REPOSITORY || 'stewartshea/cribtracker').toLowerCase();
 const IMAGE_LINE =
-  /^(\s*image:\s*ghcr\.io\/stewartshea\/nido\/(?:api|web))(?::[\w.-]+|@sha256:[0-9a-f]+)(\s*)$/;
+  /^(\s*image:\s*)ghcr\.io\/stewartshea\/(?:nido|cribtracker)\/(api|web)(?::[\w.-]+|@sha256:[0-9a-f]+)(\s*)$/;
 
 const { dir: dirArg, tag } = parseArgs(process.argv.slice(2));
 if (!dirArg) fail('needs --dir <path to the ovh-flux nido kustomization>');
@@ -79,7 +82,7 @@ for (const name of files) {
   for (let i = 0; i < lines.length; i += 1) {
     const match = IMAGE_LINE.exec(lines[i]);
     if (!match) continue;
-    lines[i] = `${match[1]}:${tag}${match[2]}`;
+    lines[i] = `${match[1]}ghcr.io/${TARGET_REPO}/${match[2]}:${tag}${match[3]}`;
     touched += 1;
   }
   if (touched === 0) {

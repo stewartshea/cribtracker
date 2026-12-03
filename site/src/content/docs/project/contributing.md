@@ -7,7 +7,7 @@ Contributions are welcome — issues, documentation, and code.
 
 ## Start with `AGENTS.md`
 
-The repository root has an [`AGENTS.md`](https://github.com/stewartshea/nido/blob/main/AGENTS.md)
+The repository root has an [`AGENTS.md`](https://github.com/stewartshea/cribtracker/blob/main/AGENTS.md)
 that documents the design system, the tenant boundary, and the key-derivation
 rules. Read it before writing code. It is short, and most of it exists because
 something was already got wrong once.
@@ -17,8 +17,8 @@ something was already got wrong once.
 You need Node.js 22+ and Docker with Compose v2.
 
 ```bash
-git clone https://github.com/stewartshea/nido.git
-cd nido
+git clone https://github.com/stewartshea/cribtracker.git
+cd cribtracker
 npm install          # installs the api and web workspaces
 ./scripts/init-env.sh
 npm run dev          # docker compose up
@@ -120,7 +120,7 @@ and tap. This has been flagged more than once.
 Releases are cut by hand from `main`, by someone with write access:
 
 ```bash
-gh workflow run release.yml --repo stewartshea/nido
+gh workflow run release.yml --repo stewartshea/cribtracker
 ```
 
 The workflow tags the commit `v<today>`, creates the GitHub Release with notes
@@ -136,4 +136,4 @@ the one change a self-hoster must not read as a feature.
 ## Security
 
 Do not open a public issue for a vulnerability. Use a
-[private security advisory](https://github.com/stewartshea/nido/security/advisories/new).
+[private security advisory](https://github.com/stewartshea/cribtracker/security/advisories/new).
