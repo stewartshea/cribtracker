@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
 import { satteri } from '@astrojs/markdown-satteri';
 
-import { REPO, SITE_BASE } from './src/site.config.ts';
+import { REPO, SIBLING_SITE_URL, SITE_BASE } from './src/site.config.ts';
 import { baseRelativeLinks } from './src/satteri-base-links.mjs';
 
 /**
@@ -144,6 +144,16 @@ export default defineConfig({
 						{ label: 'Releases', slug: 'project/releases' },
 						{ label: 'Contributing', slug: 'project/contributing' },
 						{ label: 'Support CribTracker', slug: 'support' },
+					],
+				},
+				{
+					label: 'Related apps',
+					items: [
+						{
+							label: 'CribList (Daily lists & project boards)',
+							link: SIBLING_SITE_URL,
+							attrs: { target: '_blank', rel: 'noopener' },
+						},
 					],
 				},
 			],
