@@ -1,7 +1,7 @@
 ---
 import config from 'virtual:starlight/user-config';
 import { Icon } from '@astrojs/starlight/components';
-import { HOSTED_URL, withBase } from '../site.config';
+import { HOSTED_URL, SIBLING_SITE_URL, withBase } from '../site.config';
 
 // Hosted option — My CribTracker, the logged-in SaaS. The docs link out to it in
 // several places; the header carries a compact login button too, so a visitor
@@ -39,12 +39,59 @@ const links = config.social || [];
 			<a class="header-docs" href={DOCS_URL}>
 				Docs
 			</a>
+			<details class="header-apps" data-apps-menu>
+				<summary class="header-apps__trigger">
+					<span>Apps</span>
+					<svg class="header-apps__chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<div class="header-apps__panel" role="menu" aria-label="Related apps">
+					<div class="header-apps__item header-apps__item--current" role="menuitem" aria-current="true">
+						<div class="header-apps__row">
+							<strong>CribTracker</strong>
+							<span class="header-apps__tag">Current</span>
+						</div>
+						<span class="header-apps__desc">Baby, family &amp; home care tracker</span>
+					</div>
+					<a class="header-apps__item" href={SIBLING_SITE_URL} target="_blank" rel="noopener" role="menuitem">
+						<div class="header-apps__row">
+							<strong>CribList</strong>
+							<span class="header-apps__ext" aria-hidden="true">↗</span>
+						</div>
+						<span class="header-apps__desc">Daily lists &amp; project boards for home and family</span>
+					</a>
+				</div>
+			</details>
 			<a class="header-login" href={HOSTED_LOGIN_URL}>
 				Log in
 			</a>
 		</>
 	)
 }
+
+<script is:inline>
+	(function () {
+		function initAppsMenu() {
+			document.querySelectorAll('[data-apps-menu]').forEach(function (el) {
+				if (el.dataset.ready === 'true') return;
+				el.dataset.ready = 'true';
+				document.addEventListener('click', function (ev) {
+					if (el.hasAttribute('open') && !el.contains(ev.target)) {
+						el.removeAttribute('open');
+					}
+				});
+				document.addEventListener('keydown', function (ev) {
+					if (ev.key === 'Escape' && el.hasAttribute('open')) {
+						el.removeAttribute('open');
+					}
+				});
+			});
+		}
+		initAppsMenu();
+		document.addEventListener('astro:page-load', initAppsMenu);
+	})();
+</script>
 
 <style>
 	@layer starlight.core {
@@ -57,7 +104,7 @@ const links = config.social || [];
 			color: var(--sl-color-white);
 		}
 
-		/* "What's new" and "Docs" text links in the header, before the login button. */
+		/* "What's new" and "Docs" text links in the header, before the Apps menu & Log in. */
 		.header-whats-new,
 		.header-docs {
 			display: inline-flex;
@@ -86,7 +133,115 @@ const links = config.social || [];
 			flex-shrink: 0;
 		}
 
-		/* Compact "Log in" button in the header, right of the social icons. */
+		/* Related Apps dropdown */
+		.header-apps {
+			position: relative;
+			margin: 0 0 0 0.25rem;
+		}
+
+		.header-apps__trigger {
+			list-style: none;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			padding: 0.35rem 0.55rem;
+			border-radius: 0.45rem;
+			font-size: 0.85rem;
+			font-weight: 600;
+			line-height: 1;
+			color: var(--sl-color-text-accent);
+			cursor: pointer;
+			white-space: nowrap;
+			user-select: none;
+		}
+
+		.header-apps__trigger::-webkit-details-marker {
+			display: none;
+		}
+
+		.header-apps__trigger:hover,
+		.header-apps[open] .header-apps__trigger {
+			color: var(--sl-color-white);
+		}
+
+		.header-apps__chev {
+			transition: transform 150ms ease;
+		}
+
+		.header-apps[open] .header-apps__chev {
+			transform: rotate(180deg);
+		}
+
+		.header-apps__panel {
+			position: absolute;
+			top: calc(100% + 0.5rem);
+			right: 0;
+			z-index: 50;
+			width: 16rem;
+			padding: 0.4rem;
+			border-radius: 0.75rem;
+			border: 1px solid var(--sl-color-gray-5);
+			background: var(--ct-card);
+			box-shadow: 0 12px 32px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.1);
+			display: flex;
+			flex-direction: column;
+			gap: 0.2rem;
+		}
+
+		.header-apps__item {
+			display: flex;
+			flex-direction: column;
+			gap: 0.2rem;
+			margin: 0;
+			padding: 0.55rem 0.7rem;
+			border-radius: 0.5rem;
+			text-decoration: none;
+			color: var(--sl-color-gray-1);
+			transition: background-color 140ms ease;
+		}
+
+		a.header-apps__item:hover {
+			background: color-mix(in srgb, var(--sl-color-gray-1) 7%, transparent);
+			color: var(--sl-color-gray-1);
+		}
+
+		.header-apps__item--current {
+			background: var(--ct-accent-soft);
+		}
+
+		.header-apps__row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			font-size: 0.85rem;
+			line-height: 1.2;
+		}
+
+		.header-apps__tag {
+			font-size: 0.68rem;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			padding: 0.12rem 0.45rem;
+			border-radius: 999px;
+			background: var(--ct-card);
+			border: 1px solid var(--sl-color-gray-5);
+			color: var(--sl-color-gray-2);
+		}
+
+		.header-apps__ext {
+			font-size: 0.8rem;
+			color: var(--sl-color-gray-3);
+		}
+
+		.header-apps__desc {
+			font-size: 0.76rem;
+			line-height: 1.35;
+			color: var(--sl-color-gray-2);
+		}
+
+		/* Compact "Log in" button in the header, right of the Apps menu. */
 		.header-login {
 			display: inline-flex;
 			align-items: center;
@@ -99,12 +254,19 @@ const links = config.social || [];
 			line-height: 1;
 			color: var(--sl-color-accent);
 			text-decoration: none;
+			white-space: nowrap;
 			transition: background-color 150ms ease, color 150ms ease;
 		}
 
 		.header-login:hover {
 			background: var(--sl-color-accent);
-			color: var(--sl-color-accent-low);
+			color: var(--sl-color-black);
+		}
+
+		@media (max-width: 34rem) {
+			.header-apps {
+				display: none;
+			}
 		}
 	}
 </style>

@@ -25,6 +25,9 @@ export const IMAGES_URL = 'https://github.com/stewartshea/cribtracker/pkgs/conta
  */
 export const HOSTED_URL = 'https://my.cribtracker.ca';
 
+/** Sibling app — CribList (daily lists & project boards). */
+export const SIBLING_SITE_URL = 'https://www.criblist.ca';
+
 /**
  * The path the site is served under — `/cribtracker` for the GitHub Pages
  * project site, `/` for a user site or custom domain. Owned here so
@@ -90,6 +93,7 @@ export const SITE = {
 	securityAdvisoryUrl: SECURITY_ADVISORY_URL,
 	imagesUrl: IMAGES_URL,
 	hostedUrl: HOSTED_URL,
+	siblingSiteUrl: SIBLING_SITE_URL,
 	funding,
 	isLive,
 } as const;
